@@ -1,0 +1,42 @@
+\begin{rSection}{Experience}
+    \begin{rSubsection}{Capgemini Defence}{March 2026 to present}[Lead Architect, Software Defined Defence]
+        \item Architecture of a multi-domain reconnaissance system: drones and unmanned ground vehicles (ARX
+              Robotics GEREON RCS) on NVIDIA Jetson Orin, a cloud command centre and a digital twin. Team of 25
+              engineers.
+        \item Platform kernel in Rust: reads one YAML asset file per vehicle, probes the hardware, binds a working
+              driver per component, switches features off and on as components fail, and arbitrates command
+              authority.
+        \item Compiler-style intermediate representation in Protobuf as the common language between platforms, with
+              MAVLink, ROS2 and REST translators at the edges.
+        \item Digital twin in Unreal Engine 5 behind the same driver interface as the hardware. Cameras streamed as
+              H.264 over RTSP, WebRTC and HLS. Satellite imagery baked into OpenStreetMap tiles, with live tiles and
+              a road graph drawn in JOSM.
+        \item Deterministic simulation testing: exact replay of every run, pause, step, time scale up to 64 times and
+              back and forth through a recording. Seeded fault injection, scenario tests over many seeds, every
+              controller, PX4 included, in lockstep.
+        \item Traced end to end with OpenTelemetry and Grafana. Every crash replays from its state, seed and
+              recording.
+        \item Kubernetes cluster per vehicle. DDS on the vehicle, Kafka to the cloud. Authelia, LLDAP and Wazuh for
+              access control and monitoring.
+    \end{rSubsection}
+
+    \begin{rSubsection}{Capgemini}{September 2023 to February 2026}[Full Stack and AI Engineer, Public Sector Innovation Lab]
+        \item Eight prototypes for public sector entities, including the Bundeswehr and the Ministries of Defence,
+              Interior and Finance, on a React, FastAPI, PostgreSQL and Docker template deployed to AWS, with
+              monitoring and introspection on the Grafana stack.
+        \item Heavy transport routing: OpenStreetMap roads and waterways stitched into one unified routing graph and
+              enriched with bridge loads, clearance heights, road widths, gradients and curve angles. Constraints set in the UI prune the graph, then A* finds the route.
+        \item Feedback platform for the Bundeswehr: reports from the phone as photo, video, voice message, text or
+              attachment, from a broken light to feedback on a weapon. LLM extraction, clustering with UMAP and
+              DBSCAN, and one dashboard showing what goes wrong where and for whom.
+        \item Architecture compliance checker for Volkswagen: architecture documents, text and diagrams, become a
+              hierarchical document graph, checked against a rule book. Every violation cites page, line and rule,
+              and contradictions within a document or between rules are flagged.
+        \item Bundeswehr career chatbot: retrieval-augmented generation over every open position, matched against a
+              CV by region, education and background, with niche jobs in need pushed. Led to an invitation to the
+              Ministry of Defence.
+    \end{rSubsection}
+
+    % \begin{rSubsection}{Bauhof Schimberg}{September 2018 to May 2023}
+    % \end{rSubsection}
+\end{rSection}

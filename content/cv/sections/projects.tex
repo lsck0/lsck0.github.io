@@ -1,0 +1,18 @@
+\begin{rSection}{Projects}
+    \begin{rSubsection}{nyangine}{5 years in development}[Cross-platform, cross-architecture game and application framework in C]
+        \item Unified stack for games, desktop and server-rendered web applications, TUI and CLI programs, composable in
+              one program. Linux, Windows and macOS on x86-64 and arm64, Android and Steam.
+        \item One UI declaration, four UI presenters: a GPU window, a terminal (also over SSH), server-rendered HTML and
+              native form controls, with the component code unchanged.
+        \item Full control over a running program: pause, step, rewind and replay any tick, inspect and edit the
+              world live, and reload code without a restart. Heavy instrumentation throughout: every system is
+              profiled, traced and measured, and every crash leaves a report and a recording that replays the run bit
+              for bit.
+        \item Own build system in C, compile-time reflection and metaprograms, a flat C ABI with generated Lua
+              bindings, an in-program debugger and editor, live multiplayer editing, and everything controllable
+              alike by a user, the API or a game entity.
+        \item 2D and 3D rendering on SDL3 GPU, physics, skeletal animation, fluids, raytraced audio, encrypted
+              server-authoritative networking, own crypto and neural network libraries. Tested with deterministic
+              simulation, fuzzing and CBMC model checking.
+    \end{rSubsection}
+\end{rSection}

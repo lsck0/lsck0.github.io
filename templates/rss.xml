@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>$title$</title>
+    <link>$url$/</link>
+    <description>$description$</description>
+    <language>en</language>
+    <atom:link href="$url$/rss.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>$updated$</lastBuildDate>
+$for(posts)$
+    <item>
+      <title>$posts.title$</title>
+      <link>$url$/blog/$posts.slug$/</link>
+      <guid>$url$/blog/$posts.slug$/</guid>
+      <pubDate>$posts.pubdate$</pubDate>
+      <description>$posts.summary$</description>
+    </item>
+$endfor$
+  </channel>
+</rss>

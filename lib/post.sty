@@ -1,0 +1,10 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{post}
+% a blog post's math macro, for the pdf and for MathJax on the site: \mathmacro{\Hom}{\operatorname{Hom}} or with
+% arguments \mathmacro{\ip}[2]{\langle #1, #2 \rangle}
+\providecommand*{\CustomizeMathJax}[1]{}
+\NewDocumentCommand{\mathmacro}{m O{0} m}{\newcommand{#1}[#2]{#3}\CustomizeMathJax{\newcommand{#1}[#2]{#3}}}
+% the post's link preview, read by the build: a description instead of the first paragraph, and an image in the post's
+% directory instead of the logo
+\newcommand*{\postdescription}[1]{}
+\newcommand*{\postimage}[1]{}

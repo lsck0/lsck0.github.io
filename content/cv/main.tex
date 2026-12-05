@@ -1,0 +1,132 @@
+\documentclass[a4paper, 10pt]{article}
+% the site's build loads lwarp for the html cv
+\newif\ifcvhtml
+\ifcsname opt@lwarp.sty\endcsname\cvhtmltrue\usepackage{lwarp}\fi
+\usepackage[top=1.4cm, bottom=1.4cm, left=2cm, right=2cm]{geometry}
+\usepackage[parfill]{parskip}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+% the notes' faces: Palatino with old-style figures for the text, Euler for the math. lwarp rejects newpxtext's fontaxes
+\ifcvhtml\else
+\usepackage[osf]{newpxtext}
+\usepackage[euler-digits]{eulervm}
+\fi
+\usepackage[tracking=true]{microtype}
+\SetTracking{encoding={*}, shape=sc}{50}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{xparse}
+\usepackage{amsmath}
+\usepackage{xurl}
+\usepackage{hyperref}
+% the site shows its own header, the html cv none, and lwarp's academicons breaks on the current academicons
+\ifcvhtml\else
+\usepackage{fontawesome5}
+\usepackage{academicons}
+\usepackage{tikz}
+\fi
+
+% a publication's abstract, shown on the site only
+\ifcvhtml
+\NewDocumentCommand{\cvabstract}{+m}{\begin{BlockClass}{abstract}\InlineClass{abstract-label}{Abstract.} #1\end{BlockClass}}
+\else
+\NewDocumentCommand{\cvabstract}{+m}{}
+\fi
+
+% who this is, here only: the pdf's header and the site's home, links and tags are made from these
+\newcommand{\cvname}{Luca Sandrock}
+\newcommand{\cvtagline}{Mathematician, Software Engineer, Independent Game Developer}
+\newcommand{\cvdomain}{lsck0.dev}
+\newcommand{\cvgithub}{lsck0}
+\newcommand{\cvorcid}{0009-0008-5076-8903}
+\newcommand{\cvemail}{luca.sandrock@proton.me}
+\newcommand{\cvfingerprint}{E750 1F53 3316 E9AF C6AA E907 122F 2CB5 27D1 EFE3}
+
+\definecolor{accent}{RGB}{0, 70, 140}
+\definecolor{muted}{gray}{0.4}
+
+\hypersetup{colorlinks=true, urlcolor=accent, linkcolor=accent}
+
+\ifcvhtml
+\newenvironment{rSection}[1]{\section*{#1}}{}
+\NewDocumentEnvironment{rSubsection}{m m o o +b}{
+	\begin{BlockClass}{cv-entry}
+		\InlineClass{cv-title}{#1}\InlineClass{cv-date}{#2}
+		\IfValueT{#3}{\InlineClass{cv-subtitle}{#3}}
+		\IfValueT{#4}{\InlineClass{cv-line}{#4}}
+		\ifblank{#5}{}{\begin{itemize}#5\end{itemize}}
+	\end{BlockClass}
+}{}
+\else
+\newenvironment{rSection}[1]{
+	\par\vspace{0.5em}
+	{\setlength{\parskip}{0pt}
+		{\large\scshape #1}\par\nobreak\vspace{0.15em}
+		{\color{muted}\hrule height 0.4pt}\par\nobreak\vspace{0.5em}}
+	\begin{list}{}{\leftmargin=0.5em \topsep=0pt}
+	\item[] \setlength{\parskip}{0pt}
+}{
+	\end{list}
+}
+
+% #1 title, #2 date, #3 optional subtitle (institution or role), #4 optional plain line, #5 items
+\NewDocumentEnvironment{rSubsection}{m m o o +b}{
+	\setlength{\parskip}{0pt}
+	\begin{tabular*}{\linewidth}{@{}p{0.6\linewidth}@{\extracolsep{\fill}}r@{}}
+		\raggedright\bfseries #1 & {\small\color{muted}#2}
+	\end{tabular*}\par
+	\IfValueT{#3}{\textit{#3}\par}
+	\IfValueT{#4}{#4\par}
+	\ifblank{#5}{}{
+		\begin{itemize}[leftmargin=1.2em, topsep=0.2em, itemsep=0.1em, parsep=0em, label=\textbullet]
+			#5
+		\end{itemize}
+	}
+	\vspace{0.6em}
+}{}
+\fi
+
+%----------------------------------------------------------------------------------------
+%	HEADER
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+\pagestyle{fancy}
+\renewcommand{\headheight}{14pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead{}
+\fancyhead[L]{\small\color{muted}Curriculum Vitae}
+\fancyhead[R]{\small\color{muted}\today}
+\fancyfoot{}
+
+\ifcvhtml\else
+{\centering
+    {\Huge \cvname}\\[0.5em]
+    {\large \cvtagline}\\[0.3em]
+    {\small
+    \faHome\ \href{https://\cvdomain}{\cvdomain}\quad{\color{muted}|}\quad
+    \faGithub\ \href{https://github.com/\cvgithub}{\cvgithub}\quad{\color{muted}|}\quad
+    \aiOrcid\ \href{https://orcid.org/\cvorcid}{\cvorcid}\quad{\color{muted}|}\quad
+    \faEnvelope\ \href{mailto:\cvemail}{\cvemail}\\[0.2em]
+    \faKey\ \texttt{\cvfingerprint}}\par}
+% the logo as a stamp in the corner; the build converts the site's svg to logo.pdf
+\begin{tikzpicture}[remember picture, overlay]
+    \node[rotate=-12] at ([xshift=-2.1cm, yshift=-2.1cm]current page.north east) {\includegraphics[width=2.4cm]{logo}};
+\end{tikzpicture}
+\fi
+
+% one file per section; the site shows publications, grants and projects on tabs of their own
+\input{interests}
+\input{languages}
+\input{education}
+\input{experience}
+\input{grants}
+\input{publications}
+\input{projects}
+
+\end{document}
