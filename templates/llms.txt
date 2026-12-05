@@ -1,0 +1,30 @@
+# $title$
+
+> $description$
+
+$title$, known online as $handle$: $tagline$. The site is one page of tabs and a blog; the CV is also a PDF.
+
+## Pages
+
+- [Home]($url$/): links to GitHub, ORCID and email, and the PGP key
+- [CV]($url$/$cv-pdf$): interests, languages, education, experience, publications, research grants, projects
+- [About]($url$/#about): the CV as HTML
+- [Publications]($url$/#publications): research grants and publications, with abstracts
+- [Projects]($url$/#projects): software projects
+
+## Blog
+
+$for(posts)$
+- [$posts.title$]($url$/blog/$posts.slug$/): $posts.date$, $posts.summary$
+$endfor$
+
+## Profiles
+
+$for(profiles)$
+- [$profiles.name$]($profiles.url$): $profiles.detail$
+$endfor$
+
+## Optional
+
+- [RSS feed]($url$/rss.xml)
+- [PGP public key]($url$/key.asc)

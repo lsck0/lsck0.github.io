@@ -1,0 +1,12 @@
+${ head() }
+<article>
+<h1>$title$</h1>
+<time class="post-date" datetime="$date$">$date$</time>
+$body$
+</article>
+$if(mermaid)$
+${ mermaid() }
+$endif$
+    </main>
+  </body>
+</html>

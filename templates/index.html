@@ -1,0 +1,69 @@
+${ head() }
+<section class="tab" id="home">
+<div class="hero">
+$logo$
+<div>
+<p class="prompt">$$ cat /dev/$handle$</p>
+<h1>$title$</h1>
+<p class="tagline">$tagline$</p>
+</div>
+</div>
+<ul class="links" role="list">
+$for(links)$
+<li>
+<span class="link-name">$links.name$</span>
+<a href="$links.url$" rel="me">$links.detail$</a>
+</li>
+$endfor$
+</ul>
+<div class="key">
+<p><span class="link-name">pgp</span>$fingerprint$</p>
+<div class="key-box">
+<div class="key-actions"><button type="button" id="key-copy">[COPY]</button><a href="/key.asc" download>[DOWNLOAD]</a></div>
+<pre id="key-text">$key$</pre>
+</div>
+</div>
+</section>
+<section class="tab" id="about">
+<p class="cv-pdf"><span class="link-name">pdf</span><a href="/$cv-pdf$" download>$cv-pdf$</a></p>
+<div class="cv">
+$about$
+</div>
+</section>
+<section class="tab" id="publications">
+<div class="cv">
+$publications$
+</div>
+</section>
+<section class="tab" id="projects">
+<div class="cv">
+$projects$
+</div>
+</section>
+<section class="tab" id="blog">
+<p class="feed"><span class="link-name">rss</span><a href="/rss.xml">rss.xml</a></p>
+$if(posts)$
+<ul class="posts" role="list">
+$for(posts)$
+<li>
+<a href="/blog/$posts.slug$/">
+<time datetime="$posts.date$">$posts.date$</time>
+<span class="post-title">$posts.title$</span>
+<span class="post-summary">$posts.summary$</span>
+</a>
+</li>
+$endfor$
+</ul>
+$else$
+<p>Nothing here yet.</p>
+$endif$
+</section>
+<section class="tab" id="imprint">
+$imprint$
+</section>
+<section class="tab" id="privacy">
+$privacy$
+</section>
+    </main>
+  </body>
+</html>

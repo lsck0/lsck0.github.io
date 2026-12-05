@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="author" content="$author$" />
+    <meta name="description" content="$og-description$" />
+    <title>$title$</title>
+    <link rel="canonical" href="$canonical$" />
+    <meta property="og:type" content="$og-type$" />
+    <meta property="og:site_name" content="/dev/$handle$" />
+    <meta property="og:title" content="$og-title$" />
+    <meta property="og:description" content="$og-description$" />
+    <meta property="og:url" content="$canonical$" />
+    <meta property="og:image" content="$og-image$" />
+$if(og-image-logo)$
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="The $handle$ logo: the 26th roots of unity, with a path spelling $handle$" />
+$else$
+    <meta property="og:image:alt" content="$og-image-alt$" />
+$endif$
+    <meta name="theme-color" content="#4fd1c5" />
+    <meta name="twitter:card" content="$twitter-card$" />
+    <script type="application/ld+json">$ld-json$</script>
+    <link rel="alternate" type="application/rss+xml" title="$author$" href="/rss.xml" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="icon" href="/logo-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/logo-white.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)" />
+    <!-- the first paint, before style.css arrives, already in the page's colours -->
+    <meta name="color-scheme" content="dark light" />
+    <style>html{background:#0b1a20;color:#cfe1e4}@media(prefers-color-scheme:light){html{background:#eef5f6;color:#0f2a33}}</style>
+    <link rel="preload" href="/fonts/kodemono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+$if(lwarp-mathjax)$
+$lwarp-mathjax$
+$elseif(math)$
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
+      integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4"
+      crossorigin="anonymous"
+    ></script>
+$endif$
+    <script defer src="/site.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/#home">home</a>
+        <a href="/#about">about</a>
+        <a href="/#publications">publications</a>
+        <a href="/#projects">projects</a>
+        <a href="/#blog">blog</a>
+        <a href="/#imprint">imprint</a>
+        <a href="/#privacy">privacy</a>
+      </nav>
+    </header>
+    <main>

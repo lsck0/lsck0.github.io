@@ -1,0 +1,759 @@
+/* Kode Mono, the desktop's own face; one variable file for every weight */
+@font-face {
+  font-family: "Kode Mono";
+  src: url("/fonts/kodemono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --fg: #cfe1e4;
+  --muted: #6c8b93;
+  --bg: #0b1a20;
+  --raised: #11252d;
+  --sunken: #07131a;
+  --rule: #1c3640;
+  --accent: #4fd1c5;
+  --gilt: #82aaff;
+  --keyword: #5ccfe6;
+  --type: #7fdbca;
+  --string: #a3d9a5;
+  --number: #f2b880;
+  --function: #82aaff;
+  --preprocessor: #c3a6f0;
+  --error: #f07178;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --fg: #0f2a33;
+    --muted: #557079;
+    --bg: #eef5f6;
+    --raised: #e2eef0;
+    --sunken: #e2eef0;
+    --rule: #c9dde1;
+    --accent: #0b7a78;
+    --gilt: #1f5fa6;
+    --keyword: #0a6f8a;
+    --type: #0b7a6c;
+    --string: #3f7a3a;
+    --number: #a1561f;
+    --function: #1f5fa6;
+    --preprocessor: #6b45a8;
+    --error: #b3303a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: "Kode Mono", ui-monospace, monospace;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--fg);
+  background: var(--bg);
+  /* ascii only: -> is not an arrow */
+  font-variant-ligatures: none;
+}
+
+body {
+  max-width: 100ch;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* the line only, so the nav's 2px underline keeps its thickness */
+a:hover {
+  text-decoration-line: underline;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-size: 1rem;
+  font-weight: bold;
+  line-height: 1.4;
+}
+
+h2,
+.cv h4,
+article h4 {
+  color: var(--gilt);
+  margin: 2.25rem 0 0.75rem;
+}
+
+h2::before,
+.cv h4::before,
+article h4::before {
+  content: "## ";
+  color: var(--muted);
+}
+
+h3::before {
+  content: "### ";
+  color: var(--muted);
+}
+
+code,
+pre {
+  font-family: inherit;
+  font-size: 0.93rem;
+}
+
+pre {
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+img {
+  max-width: 100%;
+}
+
+ul {
+  padding-left: 2ch;
+}
+
+ul > li::marker {
+  content: "- ";
+  color: var(--muted);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* ---- frame ---- */
+
+header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 3ch;
+}
+
+nav a {
+  color: var(--muted);
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 0.45em;
+}
+
+nav a:hover {
+  color: var(--fg);
+  text-decoration-color: var(--rule);
+}
+
+/* ---- tabs ---- */
+
+.tab {
+  display: none;
+  /* stops a picked tab from scrolling past the nav */
+  scroll-margin-top: 100vh;
+}
+
+.tab > h2:first-child,
+.tab > .cv > h4:first-child {
+  margin-top: 0;
+}
+
+.tab:target {
+  display: block;
+}
+
+/* apart, as a browser without :has drops the whole rule */
+main:not(:has(.tab:target)) #home {
+  display: block;
+}
+
+body:not(:has(.tab:target)):has(#home) nav a[href="/#home"],
+body:has(#home:target) nav a[href="/#home"],
+body:has(#about:target) nav a[href="/#about"],
+body:has(#publications:target) nav a[href="/#publications"],
+body:has(#projects:target) nav a[href="/#projects"],
+body:has(#blog:target) nav a[href="/#blog"],
+body:has(#imprint:target) nav a[href="/#imprint"],
+body:has(#privacy:target) nav a[href="/#privacy"],
+body:has(.post-date) nav a[href="/#blog"] {
+  color: var(--fg);
+  text-decoration-color: var(--accent);
+}
+
+/* ---- home ---- */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 3ch;
+  margin: 1rem 0 2.5rem;
+}
+
+.logo {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  color: var(--fg);
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .logo {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+.hero h1 {
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+.prompt {
+  color: var(--muted);
+  margin: 0 0 0.25rem;
+}
+
+.tagline {
+  color: var(--muted);
+  margin: 0.25rem 0 0;
+}
+
+.links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.links li::marker {
+  content: none;
+}
+
+:has(> .link-name) {
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+}
+
+.link-name {
+  color: var(--muted);
+}
+
+.key {
+  margin-top: 2.5rem;
+}
+
+.key p {
+  margin: 0 0 0.75rem;
+}
+
+.key-box {
+  position: relative;
+}
+
+.key pre {
+  color: var(--muted);
+}
+
+.key-actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 1ch;
+  opacity: 0;
+}
+
+.key-box:hover .key-actions,
+.key-actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .key-actions {
+    position: static;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+    opacity: 1;
+  }
+}
+
+.copyable {
+  position: relative;
+}
+
+.copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  opacity: 0;
+}
+
+.copyable:hover .copy,
+.copy:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
+}
+
+.copy,
+.key-actions button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.copy:hover,
+.key-actions button:hover {
+  text-decoration: underline;
+}
+
+/* ---- the cv and the tabs cut from it ---- */
+
+.cv-entry {
+  margin: 0 0 1.5rem;
+}
+
+.cv-entry > p:first-child {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 2ch;
+  margin: 0;
+}
+
+.cv-title {
+  font-weight: bold;
+}
+
+.cv-date,
+.cv-subtitle {
+  color: var(--muted);
+}
+
+.cv-date {
+  text-align: right;
+}
+
+.cv-subtitle,
+.cv-line {
+  grid-column: 1 / -1;
+}
+
+.abstract {
+  margin: -0.75rem 0 1.5rem;
+  padding-left: 2ch;
+  border-left: 1px solid var(--rule);
+}
+
+.abstract p {
+  margin: 0;
+}
+
+.abstract-label {
+  color: var(--muted);
+}
+
+/* lwarp writes its bullet into the text; swapped for a hanging dash */
+.cv ul.itemize {
+  padding: 0;
+  margin: 0.3rem 0 0;
+}
+
+.cv ul.itemize li::marker {
+  content: none;
+}
+
+.cv ul.itemize li p {
+  display: grid;
+  grid-template-columns: 2ch 1fr;
+  margin: 0.1rem 0;
+}
+
+.cv .listmarker {
+  font-size: 0;
+}
+
+.cv .listmarker::before {
+  content: "-";
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.cv table {
+  border-collapse: collapse;
+}
+
+.cv table td {
+  padding: 0.1rem 2ch 0.1rem 0;
+  vertical-align: top;
+}
+
+.cv table p,
+.cv-entry > p {
+  margin: 0;
+}
+
+.feed,
+.cv-pdf {
+  margin: 0 0 1.5rem;
+}
+
+/* ---- posts ---- */
+
+.posts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.posts li::marker {
+  content: none;
+}
+
+.posts a {
+  display: grid;
+  grid-template-columns: 12ch 1fr;
+  padding: 0.9rem 0;
+  color: var(--fg);
+}
+
+.posts a:hover {
+  text-decoration: none;
+}
+
+.posts a:hover .post-title {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.posts time {
+  grid-row: 1 / 3;
+  color: var(--muted);
+}
+
+.post-title {
+  font-weight: bold;
+}
+
+.post-summary {
+  color: var(--muted);
+}
+
+@media (max-width: 40rem) {
+  .posts a {
+    grid-template-columns: 1fr;
+  }
+
+  .posts time {
+    grid-row: auto;
+  }
+}
+
+article h1 {
+  font-size: 1.4rem;
+  margin: 0 0 0.25rem;
+}
+
+article h1::before {
+  content: "# ";
+  color: var(--muted);
+}
+
+.post-date {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+article figure {
+  margin: 1.5rem 0;
+}
+
+article figcaption {
+  color: var(--muted);
+  margin-top: 0.5rem;
+}
+
+article blockquote {
+  margin: 1.5rem 0;
+  padding-left: 2ch;
+  border-left: 1px solid var(--accent);
+  color: var(--muted);
+}
+
+article table {
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+}
+
+article th,
+article td {
+  padding: 0.25rem 3ch 0.25rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+article th {
+  color: var(--muted);
+  font-weight: normal;
+  border-bottom: 1px solid var(--rule);
+}
+
+article :not(pre) > code {
+  color: var(--type);
+}
+
+.sidenote-ref,
+.sidenote sup {
+  color: var(--accent);
+  line-height: 0;
+}
+
+.sidenote {
+  display: block;
+  margin: 0.5rem 0;
+  padding-left: 2ch;
+  border-left: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+/* in the page's right margin, on the line that cites it, where the screen leaves room */
+@media (min-width: 100rem) {
+  article {
+    position: relative;
+  }
+
+  .sidenote {
+    display: inline;
+    position: absolute;
+    right: -32ch;
+    width: 28ch;
+    margin: 0;
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+article h4 .sectionnumber {
+  color: var(--muted);
+}
+
+[class^="amsthmbody"] ul.list,
+.amsthmproof ul.list {
+  padding: 0;
+  margin: 1rem 0;
+}
+
+[class^="amsthmbody"] li::marker,
+.amsthmproof li::marker {
+  content: none;
+}
+
+[class^="amsthmbody"] .listmarker {
+  font-weight: bold;
+}
+
+.amsthmbodyplain {
+  font-style: italic;
+}
+
+.amsthmbodyplain .listmarker,
+.amsthmproofname {
+  font-style: normal;
+}
+
+.amsthmproofname {
+  color: var(--muted);
+}
+
+.center {
+  text-align: center;
+}
+
+/* lwarp renders pictures at 10pt */
+img.lateximage {
+  zoom: 1.5;
+}
+
+/* lwarp draws pictures black on transparent */
+@media not (prefers-color-scheme: light) {
+  .lateximage {
+    filter: invert(0.85);
+  }
+}
+
+mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+pre.mermaid {
+  background: none;
+  border: none;
+  text-align: center;
+}
+
+/* ---- pandoc's highlighting ---- */
+
+pre code a {
+  display: none;
+}
+
+code .kw,
+code .cf {
+  color: var(--keyword);
+}
+
+code .dt,
+code .bu,
+code .cn {
+  color: var(--type);
+}
+
+code .st,
+code .ch,
+code .vs,
+code .ss,
+code .sc {
+  color: var(--string);
+}
+
+code .dv,
+code .bn,
+code .fl {
+  color: var(--number);
+}
+
+code .fu {
+  color: var(--function);
+}
+
+code .pp,
+code .im,
+code .at,
+code .ex {
+  color: var(--preprocessor);
+}
+
+code .co,
+code .do,
+code .an,
+code .cv,
+code .in {
+  color: var(--muted);
+  font-style: italic;
+}
+
+code .al,
+code .er,
+code .wa {
+  color: var(--error);
+}
+
+code .op,
+code .ot,
+code .va {
+  color: var(--fg);
+}
+
+/* ---- small screens ---- */
+
+@media (max-width: 40rem) {
+  html {
+    font-size: 14px;
+  }
+
+  body {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  nav {
+    gap: 0.25rem 2ch;
+  }
+
+  header {
+    margin-bottom: 1.75rem;
+  }
+
+  .cv table,
+  .cv tbody,
+  .cv tr,
+  .cv td {
+    display: block;
+  }
+
+  .cv tr {
+    margin-bottom: 0.5rem;
+  }
+
+  .cv table td {
+    padding: 0;
+  }
+
+  /* lwarp's spacer column, an em space */
+  .cv td.tdat {
+    display: none;
+  }
+
+  .abstract {
+    padding-left: 1.5ch;
+  }
+
+  #key-text {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .cv-entry > p:first-child {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-date {
+    text-align: left;
+  }
+
+  /* mermaid fits a diagram to the width, which leaves its text unreadable on a phone */
+  pre.mermaid {
+    overflow-x: auto;
+  }
+
+  pre.mermaid svg {
+    max-width: none !important;
+    min-width: 36rem;
+  }
+}
+
+@media (min-width: 120rem) {
+  html {
+    font-size: 17px;
+  }
+}
