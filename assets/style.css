@@ -240,6 +240,35 @@ body:has(.post-date) nav a[href="/#blog"] {
   margin: 0.25rem 0 0;
 }
 
+.now {
+  margin: 0 0 2.5rem;
+}
+
+.now-title {
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+
+.built {
+  position: fixed;
+  right: 1ch;
+  bottom: 0.5rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.now ul {
+  padding-left: 2ch;
+  margin: 0;
+}
+
+.now li::marker {
+  content: "> ";
+}
+
 .links {
   list-style: none;
   padding: 0;
