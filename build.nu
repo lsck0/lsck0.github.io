@@ -34,6 +34,12 @@ def build [] {
     let card = $WORK | path join card.svg
     open --raw ($ASSETS | path join logo-white.svg) | str replace 'viewBox="8 8 84 84"' 'viewBox="-6 -6 112 112"' | save -f $card
     ^rsvg-convert --width 512 --height 512 --background-color "#0b1a20" --output ($DIST | path join logo.png) $card
+    # for crawlers and clients that skip the svg links or look only at /favicon.ico: one 48px png in an ico wrapper
+    let icon = $WORK | path join favicon.png
+    ^rsvg-convert --width 48 --height 48 --background-color "#0b1a20" --output $icon ($ASSETS | path join logo-white.svg)
+    let png = open --raw $icon | into binary
+    let size = $png | bytes length | into binary | bytes at 0..3
+    bytes build 0x[00 00 01 00 01 00 30 30 00 00 01 00 20 00] $size 0x[16 00 00 00] $png | save -f ($DIST | path join favicon.ico)
 
     let site = cv-identity | merge (open ($CONTENT | path join site.toml))
     let cv_pdf = $"($site.title | str lowercase | str replace --all ' ' '_')_cv.pdf"
