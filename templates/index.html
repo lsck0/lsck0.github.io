@@ -8,6 +8,16 @@ $logo$
 <p class="tagline">$tagline$</p>
 </div>
 </div>
+$if(currently)$
+<div class="now">
+<p class="now-title">I am currently ...</p>
+<ul role="list">
+$for(currently)$
+<li>$currently$</li>
+$endfor$
+</ul>
+</div>
+$endif$
 <ul class="links" role="list">
 $for(links)$
 <li>
@@ -65,5 +75,6 @@ $imprint$
 $privacy$
 </section>
     </main>
+    <p class="built">updated <time datetime="$built$">$built-text$</time></p>
   </body>
 </html>

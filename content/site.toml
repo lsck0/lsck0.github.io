@@ -1,2 +1,9 @@
 # for search engines and link previews; who the site is about comes from the cv
 description = "Mathematician, software engineer and independent game developer. CV, publications, projects and a blog."
+
+# the landing page's "I am currently ..." list, markdown, one line each
+currently = [
+    "finishing my master in mathematics",
+    "working as a software architect for Capgemini Defence",
+    "writing a paper about [redacted] for Nature Human Behaviour",
+]

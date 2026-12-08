@@ -51,6 +51,7 @@ def build [] {
         tagline: $site.tagline
         fingerprint: $site.fingerprint
         links: $site.links
+        currently: ($site.currently? | default [])
         posts: ($posts | each {|post| $post | update summary { markdown-escape } })
         imprint: (open --raw ($CONTENT | path join imprint.md))
         privacy: (open --raw ($CONTENT | path join privacy.md))
@@ -79,6 +80,8 @@ def build [] {
         key: (open --raw ($CONTENT | path join key.asc) | str trim)
         cv-pdf: $cv_pdf
         logo: $logo
+        built: (date now | date to-timezone UTC | format date "%Y-%m-%dT%H:%M:%SZ")
+        built-text: (date now | date to-timezone UTC | format date "%Y-%m-%d %H:%M UTC")
         ...(seo $site "" "profile" $site.title $site.description { "@type": "ProfilePage", mainEntity: $person })
     }
     "" | render index.html $meta $vars | save -f ($DIST | path join index.html)
