@@ -1,26 +1,31 @@
 \begin{rSection}{Experience}
-    \begin{rSubsection}{Capgemini Defence}{March 2026 to present}[Lead Architect, Software Defined Defence]
-        \item Architecture of a multi-domain reconnaissance system: drones and unmanned ground vehicles (ARX
-              Robotics GEREON RCS) on NVIDIA Jetson Orin, a cloud command centre and a digital twin. Team of 25
-              engineers.
-        \item Platform kernel in Rust: reads one YAML asset file per vehicle, probes the hardware, binds a working
-              driver per component, switches features off and on as components fail, and arbitrates command
-              authority.
-        \item Compiler-style intermediate representation in Protobuf as the common language between platforms, with
-              MAVLink, ROS2 and REST translators at the edges.
-        \item Digital twin in Unreal Engine 5 behind the same driver interface as the hardware. Cameras streamed as
-              H.264 over RTSP, WebRTC and HLS. Satellite imagery baked into OpenStreetMap tiles, with live tiles and
-              a road graph drawn in JOSM.
-        \item Deterministic simulation testing: exact replay of every run, pause, step, time scale up to 64 times and
-              back and forth through a recording. Seeded fault injection, scenario tests over many seeds, every
-              controller, PX4 included, in lockstep.
-        \item Traced end to end with OpenTelemetry and Grafana. Every crash replays from its state, seed and
-              recording.
-        \item Kubernetes cluster per vehicle. DDS on the vehicle, Kafka to the cloud. Authelia, LLDAP and Wazuh for
-              access control and monitoring.
+    \begin{rSubsection}{Capgemini Defence}{March 2026 to present}[Lead Architect, Software Defined Defence, part-time (70\%)]
+        \item Owned architecture and code of the vehicle software and the digital twin of a multi-domain
+              reconnaissance system: drones and unmanned ground vehicles (ARX Robotics GEREON RCS) on NVIDIA Jetson
+              Orin, with a cloud command centre. Team of 25 engineers.
+        \item Designed and wrote the platform kernel and driver layer in Rust: reads one YAML asset file per vehicle,
+              probes the hardware, binds a working driver per component (camera, radar, lidar, laser rangefinder,
+              GPS and more), and arbitrates command authority.
+        \item Built runtime hot swap of drivers: on a fault the kernel rebinds a component or switches a feature to
+              an alternative backend, for example triangulating from camera, laser and GPS instead of two cameras and
+              GPS. A topologically sorted dependency graph decides which features stay up as components fail.
+        \item Designed a compiler-style intermediate representation in Protobuf as the common language between
+              platforms, with MAVLink, ROS2 and REST translators at the edges.
+        \item Designed and wrote the digital twin in Unreal Engine 5, behind the same driver interface as the
+              hardware. Cameras streamed as H.264 over RTSP, WebRTC and HLS. Satellite imagery baked into
+              OpenStreetMap tiles, with live tiles and a road graph drawn in JOSM.
+        \item Built deterministic simulation testing into the twin: exact replay of every run, pause, step, time scale
+              up to 64 times and back and forth through a recording. Seeded fault injection, scenario tests over many
+              seeds, every controller, PX4 included, in lockstep. Found and reported race conditions in Unreal
+              Engine itself.
+        \item Instrumented the vehicle stack and twin end to end with OpenTelemetry and Grafana. Every crash replays
+              from its state, seed and recording.
+        \item Designed the vehicle runtime: a Kubernetes cluster per vehicle, DDS on the vehicle, Kafka to the cloud,
+              Authelia, LLDAP and Wazuh for access control and monitoring. Every platform runs its own copy of these
+              services and keeps working without the cloud, over a mesh network between vehicles.
     \end{rSubsection}
 
-    \begin{rSubsection}{Capgemini}{September 2023 to February 2026}[Full Stack and AI Engineer, Public Sector Innovation Lab]
+    \begin{rSubsection}{Capgemini}{September 2023 to February 2026}[Full Stack and AI Engineer, Public Sector Innovation Lab, part-time (70\%)]
         \item Eight prototypes for public sector entities, including the Bundeswehr and the Ministries of Defence,
               Interior and Finance, on a React, FastAPI, PostgreSQL and Docker template deployed to AWS, with
               monitoring and introspection on the Grafana stack.
