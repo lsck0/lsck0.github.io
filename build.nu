@@ -74,6 +74,9 @@ def build [] {
         url: $"($site.url)/"
         image: $"($site.url)/logo.png"
         description: $site.tagline
+        jobTitle: $site.job-title
+        worksFor: { "@type": "Organization", name: $site.employer }
+        alumniOf: { "@type": "CollegeOrUniversity", name: $site.university }
         sameAs: $profiles.url
     }
     let publications = ["Research Grants and Stipends" "Publications"]
@@ -140,6 +143,9 @@ def cv-identity []: nothing -> record {
         url: $"https://(do $field domain)"
         handle: $github
         fingerprint: (do $field fingerprint)
+        job-title: (do $field jobtitle)
+        employer: (do $field employer)
+        university: (do $field university)
         links: [
             { name: github, detail: $github, url: $"https://github.com/($github)" }
             { name: orcid, detail: $orcid, url: $"https://orcid.org/($orcid)" }
