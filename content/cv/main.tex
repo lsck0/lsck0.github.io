@@ -29,13 +29,6 @@
 \usepackage{tikz}
 \fi
 
-% a publication's abstract, shown on the site only
-\ifcvhtml
-\NewDocumentCommand{\cvabstract}{+m}{\begin{BlockClass}{abstract}\InlineClass{abstract-label}{Abstract.} #1\end{BlockClass}}
-\else
-\NewDocumentCommand{\cvabstract}{+m}{}
-\fi
-
 % who this is, here only: the pdf's header and the site's home, links and tags are made from these
 \newcommand{\cvname}{Luca Sandrock}
 \newcommand{\cvtagline}{Mathematician, Software Engineer, Independent Game Developer}
@@ -54,7 +47,9 @@
 
 \hypersetup{colorlinks=true, urlcolor=accent, linkcolor=accent}
 
+% the layout of a section, an entry and a publication's abstract, which only the site shows
 \ifcvhtml
+\NewDocumentCommand{\cvabstract}{+m}{\begin{BlockClass}{abstract}\InlineClass{abstract-label}{Abstract.} #1\end{BlockClass}}
 \newenvironment{rSection}[1]{\section*{#1}}{}
 \NewDocumentEnvironment{rSubsection}{m m o o +b}{
 	\begin{BlockClass}{cv-entry}
@@ -65,6 +60,7 @@
 	\end{BlockClass}
 }{}
 \else
+\NewDocumentCommand{\cvabstract}{+m}{}
 \newenvironment{rSection}[1]{
 	\par\vspace{0.5em}
 	{\setlength{\parskip}{0pt}

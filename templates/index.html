@@ -28,28 +28,22 @@ $endfor$
 </ul>
 <div class="key">
 <p><span class="link-name">pgp</span>$fingerprint$</p>
-<div class="key-box">
-<div class="key-actions"><button type="button" id="key-copy">[COPY]</button><a href="/key.asc" download>[DOWNLOAD]</a></div>
+<div class="copyable">
+<div class="copy-actions"><button type="button" id="key-copy">[COPY]</button><a href="/key.asc" download>[DOWNLOAD]</a></div>
 <pre id="key-text">$key$</pre>
 </div>
 </div>
 </section>
-<section class="tab" id="about">
+$for(cv-tabs)$
+<section class="tab" id="$cv-tabs.id$">
+$if(cv-tabs.pdf)$
 <p class="cv-pdf"><span class="link-name">pdf</span><a href="/$cv-pdf$" download>$cv-pdf$</a></p>
+$endif$
 <div class="cv">
-$about$
+$cv-tabs.html$
 </div>
 </section>
-<section class="tab" id="publications">
-<div class="cv">
-$publications$
-</div>
-</section>
-<section class="tab" id="projects">
-<div class="cv">
-$projects$
-</div>
-</section>
+$endfor$
 <section class="tab" id="blog">
 <p class="feed"><span class="link-name">rss</span><a href="/rss.xml">rss.xml</a></p>
 $if(posts)$

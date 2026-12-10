@@ -183,19 +183,6 @@ main:not(:has(.tab:target)) #home {
   display: block;
 }
 
-body:not(:has(.tab:target)):has(#home) nav a[href="/#home"],
-body:has(#home:target) nav a[href="/#home"],
-body:has(#about:target) nav a[href="/#about"],
-body:has(#publications:target) nav a[href="/#publications"],
-body:has(#projects:target) nav a[href="/#projects"],
-body:has(#blog:target) nav a[href="/#blog"],
-body:has(#imprint:target) nav a[href="/#imprint"],
-body:has(#privacy:target) nav a[href="/#privacy"],
-body:has(.post-date) nav a[href="/#blog"] {
-  color: var(--fg);
-  text-decoration-color: var(--accent);
-}
-
 /* ---- home ---- */
 
 .hero {
@@ -210,19 +197,6 @@ body:has(.post-date) nav a[href="/#blog"] {
   width: 6rem;
   height: 6rem;
   color: var(--fg);
-}
-
-@media (max-width: 40rem) {
-  .hero {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .logo {
-    width: 4.5rem;
-    height: 4.5rem;
-  }
 }
 
 .hero h1 {
@@ -269,13 +243,18 @@ body:has(.post-date) nav a[href="/#blog"] {
   content: "> ";
 }
 
-.links {
+.links,
+.posts {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.links li::marker {
+.links li::marker,
+.posts li::marker,
+.cv ul.itemize li::marker,
+[class^="amsthmbody"] li::marker,
+.amsthmproof li::marker {
   content: none;
 }
 
@@ -296,15 +275,11 @@ body:has(.post-date) nav a[href="/#blog"] {
   margin: 0 0 0.75rem;
 }
 
-.key-box {
+.copyable {
   position: relative;
 }
 
-.key pre {
-  color: var(--muted);
-}
-
-.key-actions {
+.copy-actions {
   position: absolute;
   top: 0.5rem;
   right: 0.75rem;
@@ -313,44 +288,29 @@ body:has(.post-date) nav a[href="/#blog"] {
   opacity: 0;
 }
 
-.key-box:hover .key-actions,
-.key-actions:focus-within {
+.copyable:hover .copy-actions,
+.copy-actions:focus-within {
   opacity: 1;
 }
 
+.key pre {
+  color: var(--muted);
+}
+
 @media (hover: none) {
-  .key-actions {
+  .copy-actions {
+    opacity: 1;
+  }
+
+  /* above the key rather than over it */
+  .key .copy-actions {
     position: static;
     justify-content: flex-end;
     margin-bottom: 0.5rem;
-    opacity: 1;
   }
 }
 
-.copyable {
-  position: relative;
-}
-
-.copy {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.75rem;
-  opacity: 0;
-}
-
-.copyable:hover .copy,
-.copy:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .copy {
-    opacity: 1;
-  }
-}
-
-.copy,
-.key-actions button {
+.copy-actions button {
   font: inherit;
   color: var(--accent);
   background: none;
@@ -359,8 +319,7 @@ body:has(.post-date) nav a[href="/#blog"] {
   cursor: pointer;
 }
 
-.copy:hover,
-.key-actions button:hover {
+.copy-actions button:hover {
   text-decoration: underline;
 }
 
@@ -415,10 +374,6 @@ body:has(.post-date) nav a[href="/#blog"] {
   margin: 0.3rem 0 0;
 }
 
-.cv ul.itemize li::marker {
-  content: none;
-}
-
 .cv ul.itemize li p {
   display: grid;
   grid-template-columns: 2ch 1fr;
@@ -456,16 +411,6 @@ body:has(.post-date) nav a[href="/#blog"] {
 
 /* ---- posts ---- */
 
-.posts {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.posts li::marker {
-  content: none;
-}
-
 .posts a {
   display: grid;
   grid-template-columns: 12ch 1fr;
@@ -493,16 +438,6 @@ body:has(.post-date) nav a[href="/#blog"] {
 
 .post-summary {
   color: var(--muted);
-}
-
-@media (max-width: 40rem) {
-  .posts a {
-    grid-template-columns: 1fr;
-  }
-
-  .posts time {
-    grid-row: auto;
-  }
 }
 
 article h1 {
@@ -599,11 +534,6 @@ article h4 .sectionnumber {
 .amsthmproof ul.list {
   padding: 0;
   margin: 1rem 0;
-}
-
-[class^="amsthmbody"] li::marker,
-.amsthmproof li::marker {
-  content: none;
 }
 
 [class^="amsthmbody"] .listmarker {
@@ -731,6 +661,25 @@ code .va {
 
   header {
     margin-bottom: 1.75rem;
+  }
+
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .logo {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .posts a {
+    grid-template-columns: 1fr;
+  }
+
+  .posts time {
+    grid-row: auto;
   }
 
   .cv table,

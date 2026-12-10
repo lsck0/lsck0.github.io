@@ -20,7 +20,7 @@ $if(og-image-logo)$
 $else$
     <meta property="og:image:alt" content="$og-image-alt$" />
 $endif$
-    <meta name="theme-color" content="#4fd1c5" />
+    <meta name="theme-color" content="$palette.dark.accent$" />
     <meta name="twitter:card" content="$twitter-card$" />
     <script type="application/ld+json">$ld-json$</script>
     <link rel="alternate" type="application/rss+xml" title="$author$" href="/rss.xml" />
@@ -28,9 +28,9 @@ $endif$
     <link rel="icon" href="/logo.png" type="image/png" sizes="512x512" />
     <link rel="icon" href="/logo-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: light)" />
     <link rel="icon" href="/logo-white.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)" />
-    <!-- the first paint, before style.css arrives, already in the page's colours -->
+    <!-- the first paint, before style.css arrives, already in the page's colours; and the open tab's mark in the nav -->
     <meta name="color-scheme" content="dark light" />
-    <style>html{background:#0b1a20;color:#cfe1e4}@media(prefers-color-scheme:light){html{background:#eef5f6;color:#0f2a33}}</style>
+    <style>html{background:$palette.dark.bg$;color:$palette.dark.fg$}@media(prefers-color-scheme:light){html{background:$palette.light.bg$;color:$palette.light.fg$}}$nav-current${color:var(--fg);text-decoration-color:var(--accent)}</style>
     <link rel="preload" href="/fonts/kodemono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
 $if(lwarp-mathjax)$
@@ -48,13 +48,9 @@ $endif$
   <body>
     <header>
       <nav>
-        <a href="/#home">home</a>
-        <a href="/#about">about</a>
-        <a href="/#publications">publications</a>
-        <a href="/#projects">projects</a>
-        <a href="/#blog">blog</a>
-        <a href="/#imprint">imprint</a>
-        <a href="/#privacy">privacy</a>
+$for(tabs)$
+        <a href="/#$tabs$">$tabs$</a>
+$endfor$
       </nav>
     </header>
     <main>

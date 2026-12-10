@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0b1a20" />
+  <rect width="1200" height="630" fill="$palette.dark.bg$" />
   $logo$
-  <g font-family="Kode Mono" fill="#cfe1e4">
-    <text x="480" y="$prompt-y$" font-size="34" fill="#6c8b93">$$ cat /dev/$handle$/blog</text>
+  <g font-family="Kode Mono" fill="$palette.dark.fg$">
+    <text x="480" y="$prompt-y$" font-size="34" fill="$palette.dark.muted$">$$ cat /dev/$handle$/blog</text>
 $for(lines)$
-    <text x="480" y="$lines.y$" font-size="58" font-weight="bold">$lines.plain$<tspan fill="#4fd1c5">$lines.accent$</tspan></text>
+    <text x="480" y="$lines.y$" font-size="58" font-weight="bold">$lines.plain$<tspan fill="$palette.dark.accent$">$lines.accent$</tspan></text>
 $endfor$
   </g>
 </svg>
