@@ -33,12 +33,14 @@ const copyable = (element, text) => {
   box.className = "copyable";
   element.replaceWith(box);
   box.append(element);
+  const actions = document.createElement("div");
+  actions.className = "copy-actions";
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "copy";
   button.textContent = "[COPY]";
   button.addEventListener("click", () => copy(button, text));
-  box.append(button);
+  actions.append(button);
+  box.append(actions);
 };
 
 // read now: mermaid.js draws over its source later
