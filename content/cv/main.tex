@@ -45,7 +45,19 @@
 \definecolor{accent}{RGB}{0, 70, 140}
 \definecolor{muted}{gray}{0.4}
 
-\hypersetup{colorlinks=true, urlcolor=accent, linkcolor=accent}
+% what parsers and search engines read from the pdf: its metadata, and a unicode map so copied text keeps its ligatures
+\hypersetup{
+	colorlinks=true, urlcolor=accent, linkcolor=accent,
+	pdftitle={\cvname: Curriculum Vitae}, pdfauthor={\cvname}, pdfsubject={\cvtagline}, pdflang={en},
+	pdfkeywords={mathematics, category theory, homological algebra, software architecture, systems programming,
+		Rust, C, Python, TypeScript, React, FastAPI, PostgreSQL, Docker, Kubernetes, AWS, Kafka, DDS, ROS2,
+		MAVLink, PX4, Protobuf, Unreal Engine 5, digital twin, deterministic simulation testing, fault injection,
+		fuzzing, model checking, OpenTelemetry, Grafana, LLM, retrieval-augmented generation, game development}
+}
+\ifcvhtml\else
+\input{glyphtounicode}
+\pdfgentounicode=1
+\fi
 
 % the layout of a section, an entry and a publication's abstract, which only the site shows
 \ifcvhtml
