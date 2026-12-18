@@ -4,16 +4,15 @@ Luca Sandrock
 
 ## Contact
 
-For inquiries, please use the contact methods listed on the [home page](/#home).
+Reach me through the links on the [home page](/#home).
 
 ## Disclaimer
 
-### Liability for Content
+### Liability for content
 
-The contents of these pages were created with the utmost care. However, no guarantee can be given for the accuracy,
-completeness, and timeliness of the content.
+I write these pages with care, but I can't guarantee that their content is accurate, complete or current.
 
-### Liability for Links
+### Liability for links
 
-This website contains links to external third-party websites over whose content there is no influence. The respective
-provider or operator of the linked pages is always responsible for their content.
+This site links to external websites whose content I have no influence over. The provider or operator of a linked page
+is always responsible for its content.
