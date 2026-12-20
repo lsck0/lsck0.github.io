@@ -31,6 +31,8 @@ jobs:
       - uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3
         with:
           version: "0.117.0"
+      # the checkout belongs to the runner, not the container's root, and git refuses such a tree without this
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: nu build.nu
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
