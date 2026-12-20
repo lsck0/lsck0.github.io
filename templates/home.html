@@ -1,0 +1,33 @@
+        <div class="hero">
+$logo$
+          <div>
+            <p class="prompt">$$ cat /dev/$handle$</p>
+            <h1>$title$</h1>
+            <p class="tagline">$tagline$</p>
+          </div>
+        </div>
+$if(currently)$
+        <div class="now">
+          <p class="now-title">I am currently ...</p>
+          <ul role="list">
+$for(currently)$
+            <li>$currently$</li>
+$endfor$
+          </ul>
+        </div>
+$endif$
+        <ul class="links" role="list">
+$for(links)$
+          <li>
+            <span class="link-name">$links.name$</span>
+            <a href="$links.url$" rel="me">$links.detail$</a>
+          </li>
+$endfor$
+        </ul>
+        <div class="key">
+          <p><span class="link-name">pgp</span>$fingerprint$</p>
+          <div class="copyable">
+            <div class="copy-actions"><button type="button" id="key-copy">[COPY]</button><a href="/key.asc" download>[DOWNLOAD]</a></div>
+            <pre id="key-text">$key$</pre>
+          </div>
+        </div>

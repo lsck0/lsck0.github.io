@@ -20,7 +20,8 @@ $if(og-image-logo)$
 $else$
     <meta property="og:image:alt" content="$og-image-alt$" />
 $endif$
-    <meta name="theme-color" content="$palette.dark.accent$" />
+    <meta name="theme-color" content="$palette.dark.accent$" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="$palette.light.accent$" media="(prefers-color-scheme: light)" />
     <meta name="twitter:card" content="$twitter-card$" />
     <script type="application/ld+json">$ld-json$</script>
     <link rel="alternate" type="application/rss+xml" title="$author$" href="/rss.xml" />
@@ -34,17 +35,13 @@ $endif$
     <link rel="stylesheet" href="/style.css" />
 $if(lwarp-mathjax)$
 $lwarp-mathjax$
-$elseif(math)$
-    <script
-      defer
-      src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
-      integrity="sha384-AHAnt9ZhGeHIrydA1Kp1L7FN+2UosbF7RQg6C+9Is/a7kDpQ1684C2iH2VWil6r4"
-      crossorigin="anonymous"
-    ></script>
+$endif$
+$if(math)$
+    <script defer src="/mathjax/tex-chtml.js"></script>
 $endif$
     <script defer src="/site.js"></script>
   </head>
-  <body>
+  <body$if(post)$ class="post"$endif$>
     <header>
       <nav>
 $for(tabs)$

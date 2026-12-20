@@ -1,0 +1,16 @@
+        <p class="feed"><span class="link-name">rss</span><a href="/rss.xml">rss.xml</a></p>
+$if(posts)$
+        <ul class="posts" role="list">
+$for(posts)$
+          <li>
+            <a href="/blog/$posts.slug$/">
+              <time datetime="$posts.date$">$posts.date$</time>
+              <span class="post-title">$posts.title$</span>
+              <span class="post-summary">$posts.summary$</span>
+            </a>
+          </li>
+$endfor$
+        </ul>
+$else$
+        <p>Nothing here yet.</p>
+$endif$

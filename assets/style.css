@@ -85,16 +85,12 @@ h4 {
   line-height: 1.4;
 }
 
-h2,
-.cv h4,
-article h4 {
+h2 {
   color: var(--gilt);
   margin: 2.25rem 0 0.75rem;
 }
 
-h2::before,
-.cv h4::before,
-article h4::before {
+h2::before {
   content: "## ";
   color: var(--muted);
 }
@@ -170,7 +166,7 @@ nav a:hover {
 }
 
 .tab > h2:first-child,
-.tab > .cv > h4:first-child {
+.tab > .cv > h2:first-child {
   margin-top: 0;
 }
 
@@ -526,7 +522,7 @@ article :not(pre) > code {
   }
 }
 
-article h4 .sectionnumber {
+article :is(h2, h3, h4) .sectionnumber {
   color: var(--muted);
 }
 
@@ -717,6 +713,13 @@ code .va {
 
   .cv-date {
     text-align: left;
+  }
+
+  /* below the page rather than over its last line */
+  .built {
+    position: static;
+    margin-top: 2rem;
+    text-align: right;
   }
 
   /* mermaid fits a diagram to the width, which leaves its text unreadable on a phone */

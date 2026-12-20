@@ -10,5 +10,5 @@ The hosting provider may collect server log files that document your visit. Deta
 
 ## External resources
 
-This website loads MathJax from jsDelivr to typeset mathematics, and Mermaid from jsDelivr on posts with diagrams. Your
-browser sends your IP address to jsDelivr when it fetches them. The fonts come from this site itself.
+This website loads nothing from other servers. Its fonts, MathJax for mathematics and Mermaid for diagrams come from
+this site itself.
