@@ -298,8 +298,9 @@ main:not(:has(.tab:target)) #home {
     opacity: 1;
   }
 
-  /* above the key rather than over it */
-  .key .copy-actions {
+  /* clear of the key or diagram rather than over it */
+  .key .copy-actions,
+  .copyable:has(> pre.mermaid) .copy-actions {
     position: static;
     justify-content: flex-end;
     margin-bottom: 0.5rem;

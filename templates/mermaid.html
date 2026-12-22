@@ -5,6 +5,8 @@
     const color = (name) => css.getPropertyValue(name).trim();
     mermaid.initialize({
       theme: "base",
+      // the default wraps a label at 200px, and the box is sized before the wrap, so it clips the last line
+      flowchart: { wrappingWidth: 400 },
       themeVariables: {
         fontFamily: '"Kode Mono", ui-monospace, monospace',
         background: color("--bg"),
@@ -18,6 +20,7 @@
         edgeLabelBackground: color("--bg"),
       },
     });
-    mermaid.run();
+    // mermaid sizes each node by measuring its label, so it waits for the webfont or it clips the text
+    document.fonts.load('1em "Kode Mono"').finally(() => mermaid.run());
   }
 </script>
