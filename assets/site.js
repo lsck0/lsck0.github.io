@@ -1,12 +1,15 @@
-const copy = async (button, text) => {
-  const label = button.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = "[COPIED]";
-  } catch {
-    button.textContent = "[FAILED]";
-  }
-  setTimeout(() => (button.textContent = label), 1500);
+const COPY = "[COPY]";
+
+const copyOnClick = (button, text) => {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "[COPIED]";
+    } catch {
+      button.textContent = "[FAILED]";
+    }
+    setTimeout(() => (button.textContent = COPY), 1500);
+  });
 };
 
 // the nav marks its tab by colour; this tells a screen reader too
@@ -15,16 +18,14 @@ const tab = () => {
   const target = document.getElementById(location.hash.slice(1));
   const current = blog ? "/#blog" : "/" + (target?.classList.contains("tab") ? location.hash : "#home");
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.getAttribute("href") === current) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+    link.ariaCurrent = link.getAttribute("href") === current ? "page" : null;
   }
 };
 tab();
 window.addEventListener("hashchange", tab);
 
-document.getElementById("key-copy")?.addEventListener("click", (event) => {
-  copy(event.currentTarget, document.getElementById("key-text").textContent);
-});
+const key = document.getElementById("key-text");
+if (key) copyOnClick(document.getElementById("key-copy"), key.textContent);
 
 // a [COPY] over a post's code, display math or diagram; the button sits beside the element, as mermaid and mathjax
 // replace what is inside it
@@ -37,8 +38,8 @@ const copyable = (element, text) => {
   actions.className = "copy-actions";
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "[COPY]";
-  button.addEventListener("click", () => copy(button, text));
+  button.textContent = COPY;
+  copyOnClick(button, text);
   actions.append(button);
   box.append(actions);
 };
