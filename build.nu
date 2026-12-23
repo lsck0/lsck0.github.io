@@ -70,125 +70,28 @@ def build [] {
     mkdir $DIST $WORK
     # the work of earlier builds, but the downloads, so a removed post or section leaves nothing behind
     ls $WORK | where name != $VENDOR | each {|entry| rm -rf $entry.name }
-    ls $ASSETS | where name != $LOGO | each {|file| cp -r $file.name $DIST }
-    # the font as truetype for the banners, as woff2 for the browser
-    rm ($DIST | path join fonts ($FONT | path basename))
-    let font = $WORK | path join ($FONT | path basename)
-    cp $FONT $font
-    ^woff2_compress $font | complete | run-check $"woff2_compress for ($FONT)"
-    mv ($font | path parse | update extension woff2 | path join) ($DIST | path join fonts)
-    cp $KEY $DIST
+    # the banners take the site's own font, as a machine may have none
+    $env.FONTCONFIG_FILE = $WORK | path join fonts.conf
+    $"<fontconfig><dir>($FONTS)</dir><cachedir>($WORK | path join fontconfig)</cachedir></fontconfig>\n"
+        | save $env.FONTCONFIG_FILE
+
+    let site = site-get
+    assets-render $site.palette
     $PACKAGES | each {|package| vendor-get $package }
 
-    let site = cv-read-identity | merge (open ($CONTENT | path join site.toml)) | insert palette (palette-from-stylesheet)
-    let palette = $site.palette
-    let logo = open --raw $LOGO
-    $logo | str replace --all currentColor $palette.dark.fg | save -f ($DIST | path join logo-white.svg)
-    $logo | str replace --all currentColor $palette.light.fg | save -f ($DIST | path join logo-dark.svg)
-    # for link previews and home screens, which take no svg; with a margin, as previews crop to the edge
-    let card = $WORK | path join card.svg
-    $logo | str replace --all currentColor $palette.dark.fg | str replace 'viewBox="8 8 84 84"' 'viewBox="-6 -6 112 112"'
-        | save -f $card
-    ^rsvg-convert --width 512 --height 512 --background-color $palette.dark.bg --output ($DIST | path join logo.png) $card
-    # for crawlers and clients that skip the svg links or look only at /favicon.ico: one 48px png in an ico wrapper
-    let icon = $WORK | path join favicon.png
-    ^rsvg-convert --width 48 --height 48 --background-color $palette.dark.bg --output $icon ($DIST | path join logo-white.svg)
-    let png = open --raw $icon | into binary
-    let size = $png | bytes length | into binary | bytes at 0..3
-    bytes build 0x[00 00 01 00 01 00 30 30 00 00 01 00 20 00] $size 0x[16 00 00 00] $png | save -f ($DIST | path join favicon.ico)
-
-    let cv_pdf = $"($site.title | str lowercase | str replace --all ' ' '_')_cv.pdf"
-    print "cv"
+    # side by side, as latex takes most of the build and every document has a directory of its own
     let pretex = $"\\def\\cvfingerprint{($site.fingerprint)}"
-    cv-render-pdf $cv_pdf $pretex ($DIST | path join logo-dark.svg)
-    let cv = lwarp-render-fragment $CV ($WORK | path join cv-html) --pretex $pretex | get body | cv-split-sections
-    let cv_html = {|titles| $titles | each {|title| $cv | get $title } | str join "\n" }
-    let about = $cv | columns | where {|title| $title not-in ($CV_TABS | values | flatten) }
-    let cv_tabs = $CV_TABS | transpose id titles | each {|tab| { id: $tab.id, html: (do $cv_html $tab.titles), pdf: false } }
-        | prepend { id: about, html: (do $cv_html $about), pdf: true }
-
-    let posts = if ($POSTS | path exists) { ls $POSTS } else { [] } | where type == dir | get name
-        | each {|dir| post-render $dir $site } | sort-by date --reverse
-    # backslashes before punctuation, so pandoc's markdown reader takes the summary as it is
-    let posts_markdown = $posts | update summary { str replace --all --regex '([!-/:-@\[-`{-~])' '\$1' }
-
-    let profiles = $site.links | where {|link| $link.url starts-with "https://" }
-    let person = {
-        "@type": "Person"
-        name: $site.title
-        alternateName: $site.handle
-        url: $"($site.url)/"
-        image: $"($site.url)/logo.png"
-        description: $site.tagline
-        jobTitle: $site.job-title
-        worksFor: { "@type": "Organization", name: $site.employer }
-        alumniOf: { "@type": "CollegeOrUniversity", name: $site.university }
-        sameAs: $profiles.url
-    }
-    let home = {
-        meta: {
-            title: $site.title
-            tagline: $site.tagline
-            fingerprint: $site.fingerprint
-            links: $site.links
-            currently: ($site.currently? | default [])
+    let rendered = {
+        pdf: {|| cv-render-pdf $site.cv-pdf $pretex }
+        cv: {|| lwarp-render-fragment $CV ($WORK | path join cv-html) --pretex $pretex | get body | cv-split-sections }
+        posts: {||
+            if ($POSTS | path exists) { ls $POSTS } else { [] } | where type == dir | get name
+                | par-each --keep-order {|dir| post-render $dir $site } | sort-by date --reverse
         }
-        vars: {
-            handle: $site.handle
-            key: (open --raw $KEY | str trim)
-            # inline, so it takes the text colour of either scheme
-            logo: ($logo | str replace ' width="512" height="512"' ' class="logo" aria-hidden="true"')
-        }
-    }
-    let tabs = $TABS | each {|id|
-        let html = match $id {
-            home => ("" | template-render home.html $home.meta $home.vars)
-            blog => ("" | template-render blog.html { posts: $posts_markdown } {})
-            imprint | privacy => (open --raw ($CONTENT | path join $"($id).md") | template-render body.html {} {})
-            _ => {
-                let tab = $cv_tabs | where id == $id | get 0?
-                if $tab == null { error make { msg: $"no source for the tab ($id)" } }
-                "" | template-render cv.html {} { html: $tab.html, pdf: $tab.pdf, cv-pdf: $cv_pdf }
-            }
-        }
-        { id: $id, html: $html }
-    }
-    let vars = {
-        sections: $tabs
-        math: ($cv_tabs.html | any {|html| $html =~ '\\[(\[]' })
-        built: ($built | format date "%Y-%m-%dT%H:%M:%SZ")
-        built-text: ($built | format date "%Y-%m-%d %H:%M UTC")
-        ...(page-get-head $site "" "profile" $site.title $site.description { "@type": "ProfilePage", mainEntity: $person })
-    }
-    "" | template-render index.html { title: $site.title } $vars | save -f ($DIST | path join index.html)
+    } | transpose name render | par-each {|job| { $job.name: (do $job.render) } } | into record
 
-    let updated = $posts.date | first | default ($built | format date "%Y-%m-%d")
-    let pages = $posts | each {|post| { path: $"blog/($post.slug)/", date: $post.changed } }
-        | prepend { path: "", date: ($built | format date "%Y-%m-%d") }
-    let feed = { url: $site.url, title: $site.title, updated: $updated, posts: $posts, pages: $pages }
-    # plain text, escaped here: pandoc would turn markdown in a title into html
-    let rss = {
-        url: $site.url
-        title: ($site.title | html-encode)
-        description: ($site.description | html-encode)
-        updated: ($updated | date-to-rfc822)
-        posts: ($posts | each {|post|
-            { slug: $post.slug, title: ($post.title | html-encode), summary: ($post.summary | html-encode), pubdate: ($post.date | date-to-rfc822) }
-        })
-    }
-    "" | template-render rss.xml {} $rss | save -f ($DIST | path join rss.xml)
-    "" | template-render sitemap.xml $feed {} | save -f ($DIST | path join sitemap.xml)
-    let llms = $feed | merge {
-        handle: $site.handle
-        cv-pdf: $cv_pdf
-        description: $site.description
-        tagline: $site.tagline
-        profiles: $profiles
-        posts: $posts_markdown
-    }
-    "" | template-render llms.txt $llms {} --to plain | save -f ($DIST | path join llms.txt)
-    $"User-agent: *\nAllow: /\nSitemap: ($site.url)/sitemap.xml\n" | save -f ($DIST | path join robots.txt)
-
+    index-render $site $rendered.cv $rendered.posts $built
+    feeds-render $site $rendered.posts $built
     print $"built ($DIST)"
 }
 
@@ -204,15 +107,15 @@ def source-get-changed [path: path]: nothing -> string {
     ^git -C $ROOT log -1 --format=%cs -- $path | complete | run-check $"git log for ($path)" | str trim
 }
 
-# who the site is about, from the cv's \cv... macros and the key's fingerprint
-def cv-read-identity []: nothing -> record {
-    let source = open --raw $CV
-    let cv = [name tagline domain jobtitle employer university github orcid email] | each {|name|
-        let value = $source | parse --regex $"\\\\newcommand\\{\\\\cv($name)\\}\\{\(?<value>[^}]*\)\\}" | get value.0?
-        if $value == null { error make { msg: $"($CV) defines no \\cv($name)" } }
-        { $name: $value }
-    } | into record
+# who the site is about, from the cv's \cv... macros, the key and site.toml
+def site-get []: nothing -> record {
+    let cv = open --raw $CV | parse --regex '\\newcommand\{\\cv(?<name>[a-z]+)\}\{(?<value>[^}]*)\}' | transpose -rd
+    let profiles = [
+        { name: github, detail: $cv.github, url: $"https://github.com/($cv.github)" }
+        { name: orcid, detail: $cv.orcid, url: $"https://orcid.org/($cv.orcid)" }
+    ]
     {
+        ...(open ($CONTENT | path join site.toml))
         title: $cv.name
         tagline: $cv.tagline
         url: $"https://($cv.domain)"
@@ -221,11 +124,10 @@ def cv-read-identity []: nothing -> record {
         job-title: $cv.jobtitle
         employer: $cv.employer
         university: $cv.university
-        links: [
-            { name: github, detail: $cv.github, url: $"https://github.com/($cv.github)" }
-            { name: orcid, detail: $cv.orcid, url: $"https://orcid.org/($cv.orcid)" }
-            { name: email, detail: $cv.email, url: $"mailto:($cv.email)" }
-        ]
+        profiles: $profiles
+        links: [...$profiles { name: email, detail: $cv.email, url: $"mailto:($cv.email)" }]
+        palette: (palette-from-stylesheet)
+        cv-pdf: $"($cv.name | str lowercase | str replace --all ' ' '_')_cv.pdf"
     }
 }
 
@@ -245,10 +147,33 @@ def key-get-fingerprint []: nothing -> string {
 def palette-from-stylesheet []: nothing -> record {
     let blocks = open --raw ($ASSETS | path join style.css) | parse --regex '(?s):root \{(?<body>[^}]*)\}' | get body
     if ($blocks | length) != 2 { error make { msg: "style.css needs two :root blocks, the dark and the light scheme" } }
-    let colours = {|css|
-        $css | parse --regex '--(?<name>[a-z]+): (?<value>#[0-9a-f]{6});' | each {|colour| { $colour.name: $colour.value } } | into record
-    }
-    { dark: (do $colours $blocks.0), light: (do $colours $blocks.1) }
+    let colours = $blocks | each { parse --regex '--(?<name>[a-z]+): (?<value>#[0-9a-f]{6});' | transpose -rd }
+    { dark: $colours.0, light: $colours.1 }
+}
+
+# the files every page shares: the stylesheet, script, font and key, and the logo as svgs, png and ico
+def assets-render [palette: record] {
+    ls $ASSETS | where name not-in [$LOGO $FONTS] | each {|file| cp -r $file.name $DIST }
+    cp $KEY $DIST
+    # the font as truetype for the banners, as woff2 for the browser
+    let fonts = $DIST | path join fonts
+    cp -r $FONTS $fonts
+    let font = $fonts | path join ($FONT | path basename)
+    ^woff2_compress $font | complete | run-check $"woff2_compress for ($FONT)"
+    rm $font
+
+    let logo = open --raw $LOGO
+    let white = $logo | str replace --all currentColor $palette.dark.fg
+    $white | save ($DIST | path join logo-white.svg)
+    $logo | str replace --all currentColor $palette.light.fg | save ($DIST | path join logo-dark.svg)
+    # for link previews and home screens, which take no svg; with a margin, as previews crop to the edge
+    $white | str replace 'viewBox="8 8 84 84"' 'viewBox="-6 -6 112 112"'
+        | ^rsvg-convert --width 512 --height 512 --background-color $palette.dark.bg --output ($DIST | path join logo.png)
+    # for crawlers and clients that skip the svg links or look only at /favicon.ico: one 48px png in an ico wrapper
+    let png = $white | ^rsvg-convert --width 48 --height 48 --background-color $palette.dark.bg | into binary
+    let size = $png | bytes length | into binary | bytes at 0..3
+    bytes build 0x[00 00 01 00 01 00 30 30 00 00 01 00 20 00] $size 0x[16 00 00 00] $png
+        | save ($DIST | path join favicon.ico)
 }
 
 # a package's files from npm, downloaded and checked once into the build's cache, and copied to /<name>/
@@ -288,10 +213,11 @@ def cv-split-sections []: string -> record {
     } | into record
 }
 
-def cv-render-pdf [name: string, pretex: string, logo: path] {
+def cv-render-pdf [name: string, pretex: string] {
+    print "cv"
     let work = $WORK | path join cv-pdf
     mkdir $work
-    ^rsvg-convert --format pdf --output ($work | path join logo.pdf) $logo
+    ^rsvg-convert --format pdf --output ($work | path join logo.pdf) ($DIST | path join logo-dark.svg)
     with-env { TEXINPUTS: $"($work)//:($CV | path dirname)//:" } {
         do { cd $work; ^latexmk -pdf -interaction=nonstopmode -halt-on-error $"-usepretex=($pretex)" $"-outdir=($work)" $CV } | complete
     } | run-check "latexmk for the cv" --log ($work | path join main.log)
@@ -346,6 +272,73 @@ def run-check [what: string, --log: path]: record -> any {
 
 # ---- pages ------------------------------------------------------------------
 
+# the landing page: every tab of TABS as a section
+def index-render [site: record, cv: record, posts: list, built: datetime] {
+    let tabs = $TABS | par-each --keep-order {|id|
+        let html = match $id {
+            home => ("" | template-render home.html $site {
+                key: (open --raw $KEY | str trim)
+                # inline, so it takes the text colour of either scheme
+                logo: (open --raw $LOGO | str replace ' width="512" height="512"' ' class="logo" aria-hidden="true"')
+            })
+            blog => {
+                # backslashes before punctuation, so pandoc's markdown reader takes the summary as it is
+                let posts = $posts | update summary { str replace --all --regex '([!-/:-@\[-`{-~])' '\$1' }
+                "" | template-render blog.html { posts: $posts } {}
+            }
+            imprint | privacy => (open --raw ($CONTENT | path join $"($id).md") | template-render body.html {} {})
+            _ => {
+                let about = $id == about
+                let sections = if $about { $cv | reject ...($CV_TABS | values | flatten) } else {
+                    $cv | select ...($CV_TABS | get $id)
+                }
+                let html = $sections | values | str join "\n"
+                "" | template-render cv.html {} { html: $html, pdf: $about, cv-pdf: $site.cv-pdf }
+            }
+        }
+        { id: $id, html: $html }
+    }
+    let person = {
+        "@type": "Person"
+        name: $site.title
+        alternateName: $site.handle
+        url: $"($site.url)/"
+        image: $"($site.url)/logo.png"
+        description: $site.tagline
+        jobTitle: $site.job-title
+        worksFor: { "@type": "Organization", name: $site.employer }
+        alumniOf: { "@type": "CollegeOrUniversity", name: $site.university }
+        sameAs: $site.profiles.url
+    }
+    let vars = {
+        sections: $tabs
+        math: ($cv | values | any {|html| $html =~ '\\[(\[]' })
+        built: ($built | format date "%Y-%m-%dT%H:%M:%SZ")
+        built-text: ($built | format date "%Y-%m-%d %H:%M UTC")
+        ...(page-get-head $site "" "profile" $site.title $site.description { "@type": "ProfilePage", mainEntity: $person })
+    }
+    "" | template-render index.html { title: $site.title } $vars | save ($DIST | path join index.html)
+}
+
+# what readers and crawlers fetch: rss.xml, sitemap.xml, llms.txt and robots.txt
+def feeds-render [site: record, posts: list, built: datetime] {
+    let today = $built | format date "%Y-%m-%d"
+    let feed = {
+        ...$site
+        updated: ($posts | get 0?.date | default $today | date-to-rfc822)
+        posts: $posts
+        pages: ($posts | each {|post| { path: $"blog/($post.slug)/", date: $post.changed } } | prepend { path: "", date: $today })
+    }
+    # html in rss is escaped text, and a template takes its variables as they are
+    let rss = $feed | update title { html-encode } | update description { html-encode } | update posts {
+        update title { html-encode } | update summary { html-encode } | insert pubdate {|post| $post.date | date-to-rfc822 }
+    }
+    "" | template-render rss.xml {} $rss | save ($DIST | path join rss.xml)
+    "" | template-render sitemap.xml {} $feed | save ($DIST | path join sitemap.xml)
+    "" | template-render llms.txt {} $feed --to plain | save ($DIST | path join llms.txt)
+    $"User-agent: *\nAllow: /\nSitemap: ($site.url)/sitemap.xml\n" | save ($DIST | path join robots.txt)
+}
+
 # a post is a directory: main.md, or main.tex through lwarp, and whatever else it holds, copied beside the page
 def post-render [dir: path, site: record]: nothing -> record {
     let slug = $dir | path basename
@@ -356,37 +349,28 @@ def post-render [dir: path, site: record]: nothing -> record {
 
     let md = $dir | path join main.md
     let tex = $dir | path join main.tex
-    let post = if ($md | path exists) {
+    let source = if ($md | path exists) {
         let source = open --raw $md
         let meta = $source | parse --regex '(?s)^---\n(?<yaml>.*?)\n---\n' | get yaml.0? | default "" | from yaml | default {}
-        {
-            title: ($meta.title? | default $slug)
-            date: ($meta.date? | default "" | into string)
-            description: ($meta.description? | default "")
-            image: ($meta.image? | default "")
-            input: $source
-            meta: {}
-            vars: {}
-        }
+        { ...$meta, input: $source, vars: {} }
     } else if ($tex | path exists) {
         let source = open --raw $tex
         let html = lwarp-render-fragment $tex ($WORK | path join posts $slug)
         if ($html.images | path exists) { cp -r $html.images $out }
-        let title = tex-get-field $source title
-        let date = tex-get-field $source date
         {
-            title: $title
-            date: $date
+            title: (tex-get-field $source title)
+            date: (tex-get-field $source date)
             description: (tex-get-field $source postdescription)
             image: (tex-get-field $source postimage)
             # the fence keeps lwarp's html from pandoc's markdown reader
             input: $"````````{=html}\n($html.body)\n````````\n"
-            meta: { title: $title, date: $date }
             vars: { lwarp-mathjax: $html.mathjax, math: true }
         }
     } else {
         error make { msg: $"($dir) has neither main.md nor main.tex" }
     }
+    let post = { title: $slug, date: "", description: "", image: "" } | merge ($source | compact --empty)
+    let meta = { title: $post.title, date: $post.date }
     if $post.date !~ '^\d{4}-\d{2}-\d{2}$' or ($post.date | try { into datetime; false } catch { true }) {
         error make { msg: $"($dir): date '($post.date)' is no YYYY-MM-DD date" }
     }
@@ -398,7 +382,7 @@ def post-render [dir: path, site: record]: nothing -> record {
     let summary = if ($post.description | is-not-empty) {
         $post.description
     } else {
-        $post.input | template-render post.html $post.meta $post.vars | html-get-summary
+        $post.input | template-render post.html $meta $source.vars | html-get-summary
     }
     let url = $"($site.url)/blog/($slug)/"
     banner-render $post.title $site ($out | path join banner.png)
@@ -413,13 +397,12 @@ def post-render [dir: path, site: record]: nothing -> record {
         image: $image
     }
     let head = page-get-head $site $"blog/($slug)/" "article" $post.title $summary $posting --image $image
-    $post.input | template-render post.html $post.meta { ...$post.vars, ...$head, post: true } | save -f ($out | path join index.html)
+    $post.input | template-render post.html $meta { ...$source.vars, ...$head, post: true } | save ($out | path join index.html)
     let changed = source-get-changed $dir | default --empty $post.date
     { slug: $slug, title: $post.title, date: $post.date, changed: $changed, summary: $summary }
 }
 
-# a post's link preview, and a picture for the post to show: the logo beside the title, in the site's own font, as a
-# machine may have none
+# a post's link preview, and a picture for the post to show: the logo beside the title
 def banner-render [title: string, site: record, out: path] {
     const WIDTH_CHARS = 18
     const LINES_MAX = 3
@@ -439,30 +422,20 @@ def banner-render [title: string, site: record, out: path] {
 
     # the last line in the accent colour, or the last word of a single line
     let count = $lines | length
-    let parts = if $count > 1 {
-        ($lines | drop | each {|line| { plain: $line, accent: "" } }) ++ [{ plain: "", accent: ($lines | last) }]
-    } else if ($words | length) > 1 {
-        [{ plain: $"($words | drop | str join ' ') ", accent: ($words | last) }]
-    } else {
-        [{ plain: "", accent: $title }]
-    }
+    let accent = if $count > 1 { $lines | last } else { $words | last }
     # the prompt and the title centred as one block: prompt 34, gap 80, then a line every 70
     let prompt_y = 315 - (34 + 80 + 70 * ($count - 1)) // 2 + 34
-    let lines = $parts | enumerate | each {|line|
-        { y: ($prompt_y + 80 + 70 * $line.index), plain: ($line.item.plain | html-encode), accent: ($line.item.accent | html-encode) }
+    let lines = $lines | enumerate | each {|line|
+        let accent = if $line.index == $count - 1 { $accent } else { "" }
+        let plain = $line.item | str substring 0..<(($line.item | str length) - ($accent | str length))
+        { y: ($prompt_y + 80 + 70 * $line.index), plain: ($plain | html-encode), accent: ($accent | html-encode) }
     }
 
     let logo = open --raw $LOGO | str replace --all currentColor $site.palette.dark.fg
         | str replace ' width="512" height="512"' ' x="90" y="155" width="320" height="320"'
-    let svg = $WORK | path join $"banner-(random uuid).svg"
     let vars = { logo: $logo, handle: $site.handle, palette: $site.palette, prompt-y: $prompt_y, lines: $lines }
-    "" | template-render banner.svg {} $vars | save -f $svg
-    let fonts = $WORK | path join fonts.conf
-    $"<fontconfig><dir>($FONTS)</dir><cachedir>($WORK | path join fontconfig)</cachedir></fontconfig>\n"
-        | save -f $fonts
-    let run = with-env { FONTCONFIG_FILE: $fonts } { ^rsvg-convert --output $out $svg | complete }
-    rm $svg
-    $run | run-check $"rsvg-convert for the banner of '($title)'"
+    "" | template-render banner.svg {} $vars | ^rsvg-convert --output $out | complete
+        | run-check $"rsvg-convert for the banner of '($title)'"
 }
 
 # a page from a template: meta is markdown to pandoc, vars go in as they are, through a defaults file, as a command
