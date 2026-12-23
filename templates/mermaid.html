@@ -4,6 +4,7 @@
     const css = getComputedStyle(document.documentElement);
     const color = (name) => css.getPropertyValue(name).trim();
     mermaid.initialize({
+      startOnLoad: false,
       theme: "base",
       // the default wraps a label at 200px, and the box is sized before the wrap, so it clips the last line
       flowchart: { wrappingWidth: 400 },
@@ -20,7 +21,10 @@
         edgeLabelBackground: color("--bg"),
       },
     });
-    // mermaid sizes each node by measuring its label, so it waits for the webfont or it clips the text
-    document.fonts.load('1em "Kode Mono"').finally(() => mermaid.run());
+    // mermaid draws over its source, so it waits for site.js, which is deferred, to read it for the copy button; and it
+    // sizes each node by measuring its label, so it waits for the webfont or it clips the text
+    addEventListener("DOMContentLoaded", () => {
+      document.fonts.load('1em "Kode Mono"').finally(() => mermaid.run());
+    });
   }
 </script>
