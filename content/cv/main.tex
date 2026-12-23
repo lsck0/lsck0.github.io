@@ -18,9 +18,7 @@
 \usepackage{etoolbox}
 \usepackage{fancyhdr}
 \usepackage{xcolor}
-\usepackage{xparse}
 \usepackage{amsmath}
-\usepackage{xurl}
 \usepackage{hyperref}
 % the site shows its own header, the html cv none, and lwarp's academicons breaks on the current academicons
 \ifcvhtml\else
@@ -111,10 +109,9 @@
 \renewcommand{\headheight}{14pt}
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
-\fancyhead{}
+\fancyhf{}
 \fancyhead[L]{\small\color{muted}Curriculum Vitae}
 \fancyhead[R]{\small\color{muted}\today}
-\fancyfoot{}
 
 \ifcvhtml\else
 {\centering
