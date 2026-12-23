@@ -50,7 +50,7 @@ def "main serve" [--port: int = 8765] {
     job spawn { ^python3 -m http.server --bind 127.0.0.1 -d $DIST $port }
     print $"serving on http://localhost:($port)"
     for event in (watch $ROOT) {
-        if ([$WORK $DIST ($ROOT | path join .git)] | any {|skip| $event.path starts-with $skip }) { continue }
+        if ($event.path | path relative-to $ROOT | path split | get 0?) in [build dist .git] { continue }
         # in a fresh nu, so a change to this script counts too
         try { ^$nu.current-exe ($ROOT | path join build.nu) } catch { print "build failed" }
     }
