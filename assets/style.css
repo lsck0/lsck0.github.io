@@ -366,8 +366,8 @@ main:not(:has(.tab:target)) #home {
 }
 
 .cv ul.itemize li p {
-  display: grid;
-  grid-template-columns: 2ch 1fr;
+  padding-left: 2ch;
+  text-indent: -2ch;
   margin: 0.1rem 0;
 }
 
