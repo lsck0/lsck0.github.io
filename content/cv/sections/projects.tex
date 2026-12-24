@@ -1,5 +1,28 @@
 \begin{rSection}{Projects}
-    \begin{rSubsection}{nyangine}{5 years in development}[Cross-platform, cross-architecture game and application framework in C]
+    \begin{rSubsection}{arch-dotfiles}{since 2020}[Declarative, reproducible instances of Arch Linux, in nushell]
+        \item Every machine is built from typed nushell modules by one \texttt{dot} command, starting from an own Arch
+              ISO with an unattended installer and an own signed package repository. A fresh install ends up
+              identical to a running one, checked by an end-to-end install test in a virtual machine.
+        \item Secure by default: full-disk encryption with LUKS, Secure Boot, AppArmor profiles, the Portmaster
+              application firewall, nftables and YubiKey login.
+        \item Workflow-oriented configuration of tmux, Neovim and qutebrowser, wired into the services of my homelab,
+              on a Hyprland and Quickshell desktop with dynamic themes.
+    \end{rSubsection}
+
+    \begin{rSubsection}{homelab}{since 2025}[Self-hosted infrastructure on Proxmox, reproducible with NixOS and Terraform]
+        \item Every guest is a NixOS system declared in the repository and provisioned with Terraform; one command
+              converges the host, the guests and the secrets. My applications deploy to a Swarm cluster with its own
+              deploy controller.
+        \item Security, monitoring and backups first: single sign-on with Authelia, Anubis and CrowdSec in front of
+              public services, Wazuh, the full Grafana stack with Prometheus, Loki, Tempo and Pyroscope, and
+              encrypted off-site backups with Kopia.
+        \item Self-hosts the whole development stack (Forgejo, CI runners, container registry, package cache), a
+              media stack (Jellyfin, Navidrome, Audiobookshelf), a company stack (Matrix, Jitsi, Stalwart mail, Odoo),
+              a gaming stack (Minecraft, TeamSpeak) and utilities such as Paperless with AI tagging, Home Assistant
+              and a Hermes agent that operates the whole lab.
+    \end{rSubsection}
+
+    \begin{rSubsection}{nyangine}{since 2022}[Cross-platform, cross-architecture game and application framework in C]
         \item Unified stack for games, desktop and server-rendered web applications, TUI and CLI programs, composable in
               one program. Linux, Windows and macOS on x86-64 and arm64, Android and Steam.
         \item One UI declaration, four UI presenters: a GPU window, a terminal (also over SSH), server-rendered HTML and
@@ -14,5 +37,15 @@
         \item 2D and 3D rendering on SDL3 GPU, physics, skeletal animation, fluids, raytraced audio, encrypted
               server-authoritative networking, own crypto and neural network libraries. Tested with deterministic
               simulation, fuzzing and CBMC model checking.
+    \end{rSubsection}
+
+    \begin{rSubsection}{lsck0.github.io}{since 2026}[This homepage, blog and CV, in LaTeX with lwarp]
+        \item The CV's LaTeX is the one source of both the PDF and the site; a small nushell script builds it
+              reproducibly.
+    \end{rSubsection}
+
+    \begin{rSubsection}{wayland-boomer}{2025}[Minimal full-screen zoom and drawing tool for Wayland, in C]
+        \item An accessibility aid: zoom and pan across the screen, highlight a spot with a flashlight and draw on
+              top. Packaged in the AUR.
     \end{rSubsection}
 \end{rSection}
