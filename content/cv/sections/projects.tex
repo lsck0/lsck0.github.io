@@ -1,5 +1,5 @@
-\begin{rSection}{Projects}
-    \begin{rSubsection}{arch-dotfiles}{since 2020}[Declarative, reproducible instances of Arch Linux, in nushell]
+\begin{cvsection}{Projects}
+    \begin{cventry}{arch-dotfiles}{since 2020}[Declarative, reproducible instances of Arch Linux, in nushell]
         \item Every machine is built from typed nushell modules by one \texttt{dot} command, starting from an own Arch
               ISO with an unattended installer and an own signed package repository. A fresh install ends up
               identical to a running one, checked by an end-to-end install test in a virtual machine.
@@ -7,9 +7,9 @@
               application firewall, nftables and YubiKey login.
         \item Workflow-oriented configuration of tmux, Neovim and qutebrowser, wired into the services of my homelab,
               on a Hyprland and Quickshell desktop with dynamic themes.
-    \end{rSubsection}
+    \end{cventry}
 
-    \begin{rSubsection}{homelab}{since 2025}[Self-hosted infrastructure on Proxmox, reproducible with NixOS and Terraform]
+    \begin{cventry}{homelab}{since 2025}[Self-hosted infrastructure on Proxmox, reproducible with NixOS and Terraform]
         \item Every guest is a NixOS system declared in the repository and provisioned with Terraform; one command
               converges the host, the guests and the secrets. My applications deploy to a Swarm cluster with its own
               deploy controller.
@@ -20,9 +20,9 @@
               media stack (Jellyfin, Navidrome, Audiobookshelf), a company stack (Matrix, Jitsi, Stalwart mail, Odoo),
               a gaming stack (Minecraft, TeamSpeak) and utilities such as Paperless with AI tagging, Home Assistant
               and a Hermes agent that operates the whole lab.
-    \end{rSubsection}
+    \end{cventry}
 
-    \begin{rSubsection}{nyangine}{since 2022}[Cross-platform, cross-architecture game and application framework in C]
+    \begin{cventry}{nyangine}{since 2022}[Cross-platform, cross-architecture game and application framework in C]
         \item Unified stack for games, desktop and server-rendered web applications, TUI and CLI programs, composable in
               one program. Linux, Windows and macOS on x86-64 and arm64, Android and Steam.
         \item One UI declaration, four UI presenters: a GPU window, a terminal (also over SSH), server-rendered HTML and
@@ -37,5 +37,5 @@
         \item 2D and 3D rendering on SDL3 GPU, physics, skeletal animation, fluids, raytraced audio, encrypted
               server-authoritative networking, own crypto and neural network libraries. Tested with deterministic
               simulation, fuzzing and CBMC model checking.
-    \end{rSubsection}
-\end{rSection}
+    \end{cventry}
+\end{cvsection}

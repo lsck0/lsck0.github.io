@@ -2,7 +2,7 @@
 
 > $description$
 
-$title$, known online as $handle$: $tagline$. The site is one page of tabs and a blog; the CV is also a PDF.
+$title$, known online as $handle$: $tagline$. The site is one page of tabs and a blog. The CV is also a PDF.
 
 ## Pages
 

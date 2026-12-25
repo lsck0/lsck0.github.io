@@ -1,0 +1,95 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{header}
+
+% ---- packages --------------------------------------------------------------------------------------------------------
+
+% the site's build loads lwarp for the html cv
+\newif\ifcvhtml
+\ifcsname opt@lwarp.sty\endcsname\cvhtmltrue\usepackage{lwarp}\fi
+\usepackage[top=1.4cm, bottom=1.4cm, left=2cm, right=2cm]{geometry}
+\usepackage[parfill]{parskip}
+\usepackage[T1]{fontenc}
+% lwarp rejects newpxtext's fontaxes
+\ifcvhtml
+\usepackage{lmodern}
+\else
+\usepackage[osf]{newpxtext}
+\usepackage[euler-digits]{eulervm}
+\fi
+\usepackage[tracking=true]{microtype}
+\SetTracking{encoding={*}, shape=sc}{50}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{hyperref}
+% lwarp's academicons breaks on the current academicons, and only the pdf has a header with icons
+\ifcvhtml\else
+\usepackage{fontawesome5}
+\usepackage{academicons}
+\usepackage{tikz}
+\fi
+
+% ---- configuration ---------------------------------------------------------------------------------------------------
+
+\definecolor{accent}{RGB}{0, 70, 140}
+\definecolor{muted}{gray}{0.4}
+
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Curriculum Vitae}
+\fancyhead[R]{\small\color{muted}\today}
+
+% copied text keeps its ligatures
+\ifcvhtml\else
+\input{glyphtounicode}
+\pdfgentounicode=1
+\fi
+
+% ---- commands --------------------------------------------------------------------------------------------------------
+
+% the abstract shows on the site only
+\ifcvhtml
+\NewDocumentCommand{\cvabstract}{+m}{\begin{BlockClass}{abstract}\InlineClass{abstract-label}{Abstract.} #1\end{BlockClass}}
+\newenvironment{cvsection}[1]{\section*{#1}}{}
+\NewDocumentEnvironment{cventry}{m m o o +b}{
+	\begin{BlockClass}{cv-entry}
+		\InlineClass{cv-title}{#1}\InlineClass{cv-date}{#2}
+		\IfValueT{#3}{\InlineClass{cv-subtitle}{#3}}
+		\IfValueT{#4}{\InlineClass{cv-line}{#4}}
+		\ifblank{#5}{}{\begin{itemize}#5\end{itemize}}
+	\end{BlockClass}
+}{}
+\else
+\NewDocumentCommand{\cvabstract}{+m}{}
+\newenvironment{cvsection}[1]{
+	\par\vspace{0.5em}
+	{\setlength{\parskip}{0pt}
+		{\large\scshape #1}\par\nobreak\vspace{0.15em}
+		{\color{muted}\hrule height 0.4pt}\par\nobreak\vspace{0.5em}}
+	\begin{list}{}{\leftmargin=0.5em \topsep=0pt}
+	\item[] \setlength{\parskip}{0pt}
+}{
+	\end{list}
+}
+
+% #1 title, #2 date, #3 optional subtitle (institution or role), #4 optional plain line, #5 items
+\NewDocumentEnvironment{cventry}{m m o o +b}{
+	\setlength{\parskip}{0pt}
+	\begin{tabular*}{\linewidth}{@{}p{0.6\linewidth}@{\extracolsep{\fill}}r@{}}
+		\raggedright\bfseries #1 & {\small\color{muted}#2}
+	\end{tabular*}\par
+	\IfValueT{#3}{\textit{#3}\par}
+	\IfValueT{#4}{#4\par}
+	\ifblank{#5}{}{
+		\begin{itemize}[leftmargin=1.2em, topsep=0.2em, itemsep=0.1em, parsep=0em, label=\textbullet]
+			#5
+		\end{itemize}
+	}
+	\vspace{0.6em}
+}{}
+\fi

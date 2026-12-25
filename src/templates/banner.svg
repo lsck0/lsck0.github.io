@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="$banner.width$" height="$banner.height$" viewBox="0 0 $banner.width$ $banner.height$">
+  <rect width="$banner.width$" height="$banner.height$" fill="$palette.dark.bg$" />
+  $logo$
+  <g font-family="Kode Mono" fill="$palette.dark.fg$">
+    <text x="$banner.text-x$" y="$prompt-y$" font-size="$banner.prompt-size$" fill="$palette.dark.muted$">$$ cat /dev/$handle$/blog</text>
+$for(lines)$
+    <text x="$banner.text-x$" y="$lines.y$" font-size="$banner.title-size$" font-weight="bold">$lines.text$</text>
+$endfor$
+  </g>
+</svg>

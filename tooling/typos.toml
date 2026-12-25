@@ -1,0 +1,8 @@
+[files]
+extend-exclude = ["*.asc", "assets/fonts/"]
+
+[default.extend-words]
+# gpg's record type for a fingerprint, and one of pandoc's highlighting classes
+fpr = "fpr"
+ot = "ot"
+Sandrock = "Sandrock"

@@ -1,4 +1,4 @@
--- the scripts a page needs: mathjax for math, mermaid.js for diagrams, which draws a mermaid block from its text
+-- the scripts a page needs
 local needs = {}
 
 function Math()
@@ -13,8 +13,7 @@ function CodeBlock(block)
   end
 end
 
--- footnotes as sidenotes beside the line that cites them, inline: a small may hold no paragraphs, so a note is only
--- paragraphs, joined by line breaks
+-- footnotes as sidenotes, inline, so their paragraphs are joined by line breaks
 local note_count = 0
 
 function Note(note)
@@ -31,8 +30,12 @@ function Note(note)
   html = html:gsub("^%s*<p>", ""):gsub("</p>%s*$", ""):gsub("</p>%s*<p>", "<br>")
   return pandoc.RawInline(
     "html",
-    '<sup class="sidenote-ref"><a href="#sidenote-' .. number .. '" id="sidenote-ref-' .. number .. '">' .. number .. "</a></sup>"
-      .. '<small class="sidenote" id="sidenote-' .. number .. '" role="note"><sup>' .. number .. "</sup> " .. html .. "</small>"
+    ('<sup class="sidenote-ref"><a href="#sidenote-%s" id="sidenote-ref-%s">%s</a></sup>'):format(
+      number,
+      number,
+      number
+    )
+      .. ('<small class="sidenote" id="sidenote-%s" role="note"><sup>%s</sup> %s</small>'):format(number, number, html)
   )
 end
 

@@ -1,28 +1,60 @@
 #!/usr/bin/env nu
 
+# ---- constants --------------------------------------------------------------
+
 const ROOT      = path self .
 const CONTENT   = $ROOT | path join content
+const SOURCE    = $ROOT | path join src
 const ASSETS    = $ROOT | path join assets
-const TEMPLATES = $ROOT | path join templates
+const TEMPLATES = $SOURCE | path join templates
+const STYLE     = $SOURCE | path join style.css
+const SCRIPT    = $SOURCE | path join site.js
 const CV        = $CONTENT | path join cv main.tex
 const POSTS     = $CONTENT | path join posts
 const KEY       = $CONTENT | path join key.asc
 const LOGO      = $ASSETS | path join logo.svg
+const ICONS     = $ASSETS | path join icons
 const FONTS     = $ASSETS | path join fonts
 const FONT      = $FONTS | path join kodemono.ttf
 const WORK      = $ROOT | path join build
 const VENDOR    = $WORK | path join vendor
 const DIST      = $ROOT | path join dist
 
-const TOOLS     = [git gpg latexmk lwarpmk pandoc pdflatex pdftotext rsvg-convert tar woff2_compress]
+const TOOLS_BUILD = [git gpg latexmk lwarpmk pandoc pdflatex pdftotext rsvg-convert tar woff2_compress]
+const TOOLS_CHECK = [git gitleaks prettier stylua typos]
+
+const COMMIT_PATTERN = '^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^A-Z\s].*[^.\s]$'
+
+# the svg attributes of the logo that a render replaces
+const LOGO_VIEWBOX        = 'viewBox="8 8 84 84"'
+const LOGO_VIEWBOX_MARGIN = 'viewBox="-6 -6 112 112"'
+const LOGO_DIMENSIONS     = ' width="512" height="512"'
+const LOGO_SIZE_PX        = 512
+const FAVICON_SIZE_PX     = 48
+
+# the size link previews expect, the logo on the left, the text block centred on the right
+const BANNER = {
+    width: 1200
+    height: 630
+    logo-x: 90
+    logo-size: 320
+    text-x: 480
+    prompt-size: 34
+    prompt-gap: 80
+    title-size: 58
+    line-height: 70
+}
+const BANNER_LINE_CHARS_MAX = 18
+const BANNER_LINE_COUNT_MAX = 3
+const SUMMARY_CHARS_MAX     = 200
 
 # the landing page's tabs in nav order
-const TABS      = [home about publications projects blog imprint privacy]
-# the cv's sections that get a tab of their own; about shows the rest
-const CV_TABS   = { publications: ["Research Grants and Stipends" "Publications"], projects: [Projects] }
-# the scripts the site serves itself rather than from a cdn: an npm package checked against its sha256, and what of
-# it is served, from its directory root
-const PACKAGES  = [
+const TABS    = [home about publications projects blog imprint privacy]
+# the cv's sections that get a tab of their own, about shows the rest
+const CV_TABS = { publications: ["Research Grants and Stipends" "Publications"], projects: [Projects] }
+
+# npm packages the site serves itself: files are what of root is served
+const PACKAGES = [
     {
         name: mathjax
         version: "3.2.2"
@@ -39,60 +71,48 @@ const PACKAGES  = [
     }
 ]
 
-def main [] {
-    build
+# ---- helpers ----------------------------------------------------------------
+
+# an external run's output, or an error with its stderr, for a latex run the first errors of its log
+def run-check [what: string, --log: path]: record -> any {
+    let run = $in
+    if $run.exit_code != 0 {
+        let detail = if $log == null { $"($run.stderr)($run.stdout)" } else {
+            let errors = open --raw $log | lines | where {|line| $line starts-with "!" } | first 5 | str join "\n"
+            $"see ($log)\n($errors)"
+        }
+        error make { msg: $"($what) failed: ($detail)" }
+    }
+    $run.stdout
 }
 
-# serves the site and builds it again on every change to its sources; a failed build prints its error
-def "main serve" [--port: int = 8765] {
-    if (which python3 | is-empty) { error make { msg: "missing tools: python3" } }
-    build
-    job spawn { ^python3 -m http.server --bind 127.0.0.1 -d $DIST $port }
-    print $"serving on http://localhost:($port)"
-    for event in (watch $ROOT) {
-        if ($event.path | path relative-to $ROOT | path split | get 0?) in [build dist .git] { continue }
-        # in a fresh nu, so a change to this script counts too
-        try { ^$nu.current-exe ($ROOT | path join build.nu) } catch { print "build failed" }
+def tools-check [tools: list<string>] {
+    let missing = $tools | where {|tool| (which $tool | is-empty) }
+    if ($missing | is-not-empty) {
+        error make { msg: $"missing tools: ($missing | str join ', '). `devenv shell` provides them all" }
     }
 }
 
-def build [] {
-    let missing = $TOOLS | where {|tool| (which $tool | is-empty) }
-    if ($missing | is-not-empty) { error make { msg: $"missing tools: ($missing | str join ', ')" } }
+def html-encode []: string -> string {
+    $in | str replace --all "&" "&amp;" | str replace --all "<" "&lt;" | str replace --all ">" "&gt;"
+        | str replace --all '"' "&quot;" | str replace --all "'" "&#39;"
+}
 
-    # pdftex and the footer take their time from the last commit, so the same sources build the same site
-    let epoch = source-get-epoch
-    $env.SOURCE_DATE_EPOCH = $epoch
-    $env.FORCE_SOURCE_DATE = "1"
-    let built = ($epoch | into int) * 1_000_000_000 | into datetime | date to-timezone UTC
+def html-decode []: string -> string {
+    $in | str replace --all "&lt;" "<" | str replace --all "&gt;" ">"
+        | str replace --all "&quot;" '"' | str replace --all "&#39;" "'" | str replace --all "&amp;" "&"
+}
 
-    rm -rf $DIST
-    mkdir $DIST $WORK
-    # the work of earlier builds, but the downloads, so a removed post or section leaves nothing behind
-    ls $WORK | where name != $VENDOR | each {|entry| rm -rf $entry.name }
-    # the banners take the site's own font, as a machine may have none
-    $env.FONTCONFIG_FILE = $WORK | path join fonts.conf
-    $"<fontconfig><dir>($FONTS)</dir><cachedir>($WORK | path join fontconfig)</cachedir></fontconfig>\n"
-        | save $env.FONTCONFIG_FILE
+# rss wants english names, whatever the build's locale
+def date-to-rfc822 []: string -> string {
+    let date = $in | into datetime
+    let day = [Mon Tue Wed Thu Fri Sat Sun] | get (($date | format date "%u" | into int) - 1)
+    let month = [Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec] | get (($date | format date "%m" | into int) - 1)
+    $"($day), ($date | format date '%d') ($month) ($date | format date '%Y') 00:00:00 +0000"
+}
 
-    let site = site-get
-    assets-render $site.palette
-    $PACKAGES | each {|package| vendor-get $package }
-
-    # side by side, as latex takes most of the build and every document has a directory of its own
-    let pretex = $"\\def\\cvfingerprint{($site.fingerprint)}"
-    let rendered = {
-        pdf: {|| cv-render-pdf $site.cv-pdf $pretex }
-        cv: {|| lwarp-render-fragment $CV ($WORK | path join cv-html) --pretex $pretex | get body | cv-split-sections }
-        posts: {||
-            if ($POSTS | path exists) { ls $POSTS } else { [] } | where type == dir | get name
-                | par-each --keep-order {|dir| post-render $dir $site } | sort-by date --reverse
-        }
-    } | transpose name render | par-each {|job| { $job.name: (do $job.render) } } | into record
-
-    index-render $site $rendered.cv $rendered.posts $built
-    feeds-render $site $rendered.posts $built
-    print $"built ($DIST)"
+def tex-get-field [source: string, field: string]: nothing -> string {
+    $source | parse --regex $"\\\\($field)\\{\(?<value>[^}]*\)\\}" | get value.0? | default ""
 }
 
 # ---- sources ----------------------------------------------------------------
@@ -102,36 +122,12 @@ def source-get-epoch []: nothing -> string {
     ^git -C $ROOT log -1 --format=%ct | complete | run-check "git log for the build's time" | str trim
 }
 
-# when a path last changed in a commit, as YYYY-MM-DD; nothing before its first commit
+# when a path last changed in a commit, as YYYY-MM-DD, empty before its first commit
 def source-get-changed [path: path]: nothing -> string {
     ^git -C $ROOT log -1 --format=%cs -- $path | complete | run-check $"git log for ($path)" | str trim
 }
 
-# who the site is about, from the cv's \cv... macros, the key and site.toml
-def site-get []: nothing -> record {
-    let cv = open --raw $CV | parse --regex '\\newcommand\{\\cv(?<name>[a-z]+)\}\{(?<value>[^}]*)\}' | transpose -rd
-    let profiles = [
-        { name: github, detail: $cv.github, url: $"https://github.com/($cv.github)" }
-        { name: orcid, detail: $cv.orcid, url: $"https://orcid.org/($cv.orcid)" }
-    ]
-    {
-        ...(open ($CONTENT | path join site.toml))
-        title: $cv.name
-        tagline: $cv.tagline
-        url: $"https://($cv.domain)"
-        handle: $cv.github
-        fingerprint: (key-get-fingerprint)
-        job-title: $cv.jobtitle
-        employer: $cv.employer
-        university: $cv.university
-        profiles: $profiles
-        links: [...$profiles { name: email, detail: $cv.email, url: $"mailto:($cv.email)" }]
-        palette: (palette-from-stylesheet)
-        cv-pdf: $"($cv.name | str lowercase | str replace --all ' ' '_')_cv.pdf"
-    }
-}
-
-# the primary key's fingerprint in groups of four, read with a keyring of the build's own
+# the primary key's fingerprint in groups of four
 def key-get-fingerprint []: nothing -> string {
     let home = $WORK | path join gnupg
     mkdir $home
@@ -142,38 +138,37 @@ def key-get-fingerprint []: nothing -> string {
     $fingerprint | split chars | chunks 4 | each { str join } | str join " "
 }
 
-# the colours of both schemes from the stylesheet's two :root blocks, for what cannot read it: the first paint, the
-# banners and the icons
+# the colours of both schemes, for what cannot read the stylesheet: the first paint, the banners and the icons
 def palette-from-stylesheet []: nothing -> record {
-    let blocks = open --raw ($ASSETS | path join style.css) | parse --regex '(?s):root \{(?<body>[^}]*)\}' | get body
+    let blocks = open --raw $STYLE | parse --regex '(?s):root \{(?<body>[^}]*)\}' | get body
     if ($blocks | length) != 2 { error make { msg: "style.css needs two :root blocks, the dark and the light scheme" } }
     let colours = $blocks | each { parse --regex '--(?<name>[a-z]+): (?<value>#[0-9a-f]{6});' | transpose -rd }
     { dark: $colours.0, light: $colours.1 }
 }
 
-# the files every page shares: the stylesheet, script, font and key, and the logo as svgs, png and ico
-def assets-render [palette: record] {
-    ls $ASSETS | where name not-in [$LOGO $FONTS] | each {|file| cp -r $file.name $DIST }
-    cp $KEY $DIST
-    # the font as truetype for the banners, as woff2 for the browser
-    let fonts = $DIST | path join fonts
-    cp -r $FONTS $fonts
-    let font = $fonts | path join ($FONT | path basename)
-    ^woff2_compress $font | complete | run-check $"woff2_compress for ($FONT)"
-    rm $font
-
-    let logo = open --raw $LOGO
-    let white = $logo | str replace --all currentColor $palette.dark.fg
-    $white | save ($DIST | path join logo-white.svg)
-    $logo | str replace --all currentColor $palette.light.fg | save ($DIST | path join logo-dark.svg)
-    # for link previews and home screens, which take no svg; with a margin, as previews crop to the edge
-    $white | str replace 'viewBox="8 8 84 84"' 'viewBox="-6 -6 112 112"'
-        | ^rsvg-convert --width 512 --height 512 --background-color $palette.dark.bg --output ($DIST | path join logo.png)
-    # for crawlers and clients that skip the svg links or look only at /favicon.ico: one 48px png in an ico wrapper
-    let png = $white | ^rsvg-convert --width 48 --height 48 --background-color $palette.dark.bg | into binary
-    let size = $png | bytes length | into binary | bytes at 0..3
-    bytes build 0x[00 00 01 00 01 00 30 30 00 00 01 00 20 00] $size 0x[16 00 00 00] $png
-        | save ($DIST | path join favicon.ico)
+# who the site is about, from the cv's \cv... macros, the key and site.toml
+def site-get [built: datetime]: nothing -> record {
+    let cv = open --raw $CV | parse --regex '\\newcommand\{\\cv(?<name>[a-z]+)\}\{(?<value>[^}]*)\}' | transpose -rd
+    let profiles = [
+        { name: github, detail: $cv.github, url: $"https://github.com/($cv.github)" }
+        { name: orcid, detail: $cv.orcid, url: $"https://orcid.org/($cv.orcid)" }
+    ]
+    {
+        ...(open ($CONTENT | path join site.toml))
+        built: $built
+        title: $cv.name
+        tagline: $cv.tagline
+        url: $"https://($cv.domain)"
+        handle: $cv.github
+        fingerprint: (key-get-fingerprint)
+        job-title: $cv.jobtitle
+        employer: $cv.employer
+        university: $cv.university
+        profiles: $profiles
+        email: { name: email, detail: $cv.email, url: $"mailto:($cv.email)" }
+        palette: (palette-from-stylesheet)
+        cv-pdf: $"($cv.name | str lowercase | str replace --all ' ' '_')_cv.pdf"
+    }
 }
 
 # a package's files from npm, downloaded and checked once into the build's cache, and copied to /<name>/
@@ -192,19 +187,41 @@ def vendor-get [package: record] {
         $archive | ^tar -xzf - -C $partial | complete | run-check $"tar for ($url)"
         mv $partial $unpacked
     }
-    let out = $DIST | path join $package.name
-    mkdir $out
-    $package.files | each {|file| cp -r ($unpacked | path join package $package.root $file) $out }
+    let target = $DIST | path join $package.name
+    mkdir $target
+    $package.files | each {|file| cp -r ($unpacked | path join package $package.root $file) $target }
 }
 
-def tex-get-field [source: string, field: string]: nothing -> string {
-    $source | parse --regex $"\\\\($field)\\{\(?<value>[^}]*\)\\}" | get value.0? | default ""
+# the files every page shares: the stylesheet, script, font and key, and the logo as svgs, png and ico
+def assets-render [palette: record] {
+    [$STYLE $SCRIPT $KEY] | each {|file| cp $file $DIST }
+    let fonts = $DIST | path join fonts
+    cp -r $FONTS $fonts
+    let font = $fonts | path join ($FONT | path basename)
+    ^woff2_compress $font | complete | run-check $"woff2_compress for ($FONT)"
+    rm $font
+
+    let logo = open --raw $LOGO
+    let logo_light = $logo | str replace --all currentColor $palette.dark.fg
+    $logo_light | save ($DIST | path join logo-white.svg)
+    $logo | str replace --all currentColor $palette.light.fg | save ($DIST | path join logo-dark.svg)
+    # link previews and home screens take no svg and crop to the edge
+    $logo_light | str replace $LOGO_VIEWBOX $LOGO_VIEWBOX_MARGIN
+        | (^rsvg-convert --width $LOGO_SIZE_PX --height $LOGO_SIZE_PX --background-color $palette.dark.bg
+            --output ($DIST | path join logo.png))
+
+    # an ico header and its one directory entry around a png, for clients that look only at /favicon.ico
+    let png = $logo_light
+        | ^rsvg-convert --width $FAVICON_SIZE_PX --height $FAVICON_SIZE_PX --background-color $palette.dark.bg | into binary
+    let side = $FAVICON_SIZE_PX | into binary | bytes at 0..0
+    let size = $png | bytes length | into binary | bytes at 0..3
+    bytes build 0x[00 00 01 00 01 00] $side $side 0x[00 00 01 00 20 00] $size 0x[16 00 00 00] $png
+        | save ($DIST | path join favicon.ico)
 }
 
 # ---- latex ------------------------------------------------------------------
 
-# lwarp's html of the cv, cut at its section headings into a record from heading to html; the ids from the titles, as
-# lwarp numbers them
+# lwarp's html of the cv as a record from section heading to html, with ids from the titles
 def cv-split-sections []: string -> record {
     $in | split row '<h2 ' | skip 1 | each {|section|
         let title = $section | parse --regex '^[^>]*>(?<title>[^<]*)</h2>' | get title.0
@@ -219,13 +236,15 @@ def cv-render-pdf [name: string, pretex: string] {
     mkdir $work
     ^rsvg-convert --format pdf --output ($work | path join logo.pdf) ($DIST | path join logo-dark.svg)
     with-env { TEXINPUTS: $"($work)//:($CV | path dirname)//:" } {
-        do { cd $work; ^latexmk -pdf -interaction=nonstopmode -halt-on-error $"-usepretex=($pretex)" $"-outdir=($work)" $CV } | complete
+        do {
+            cd $work
+            ^latexmk -pdf -interaction=nonstopmode -halt-on-error $"-usepretex=($pretex)" $"-outdir=($work)" $CV
+        } | complete
     } | run-check "latexmk for the cv" --log ($work | path join main.log)
     cp ($work | path join main.pdf) ($DIST | path join $name)
 }
 
-# lwarp as in the notes: a print run writes the html source, two html runs settle references, pdftotext makes the page;
-# its headings two levels up, as it gives a section an h4, and without its mathjax loader, as the site serves its own
+# a latex document as an html fragment for a page, its headings two levels up and without lwarp's mathjax loader
 def lwarp-render-fragment [source: path, work: path, --pretex: string = ""]: nothing -> record {
     mkdir $work
     let job = "doc"
@@ -233,6 +252,7 @@ def lwarp-render-fragment [source: path, work: path, --pretex: string = ""]: not
 
     with-env { TEXINPUTS: $"($source | path dirname)//:($TEMPLATES)//:" } {
         cd $work
+        # the print run writes the html source, the second html run settles its references
         for run in [$job $"($job)_html" $"($job)_html"] {
             "" | ^pdflatex -interaction=nonstopmode -halt-on-error $run | complete
                 | run-check $"pdflatex ($run) for ($source)" --log ($work | path join $"($run).log")
@@ -243,7 +263,6 @@ def lwarp-render-fragment [source: path, work: path, --pretex: string = ""]: not
     }
 
     let page = open --raw ($work | path join $"($job).html")
-    # lwarp's file and page anchors lead nowhere on the site
     let body = $page
         | str replace --regex '(?s)^.*?<section class="textbody">' ''
         | str replace --regex '(?s)</section>\s*</main>.*$' ''
@@ -257,30 +276,189 @@ def lwarp-render-fragment [source: path, work: path, --pretex: string = ""]: not
     { body: $body, mathjax: $mathjax, images: ($work | path join $"($job)-images") }
 }
 
-# an external run's output, or the build stops with its error; a latex run names its log and the log's first errors
-def run-check [what: string, --log: path]: record -> any {
-    let run = $in
-    if $run.exit_code != 0 {
-        let detail = if $log == null { $"($run.stderr)($run.stdout)" } else {
-            let errors = open --raw $log | lines | where {|line| $line starts-with "!" } | first 5 | str join "\n"
-            $"see ($log)\n($errors)"
-        }
-        error make { msg: $"($what) failed: ($detail)" }
-    }
-    $run.stdout
-}
-
 # ---- pages ------------------------------------------------------------------
 
+# a page from a template: meta is markdown to pandoc, variables go in as they are
+def template-render [template: string, meta: record, variables: record, --to: string = "html5"]: string -> string {
+    let input = $in
+    let id = random uuid
+    let meta_file = $WORK | path join $"($id)-meta.json"
+    # a file, as a command line caps each argument at 128 KiB
+    let defaults_file = $WORK | path join $"($id)-defaults.json"
+    $meta | to json | save -f $meta_file
+    { variables: $variables } | to json | save -f $defaults_file
+    let run = (
+        $input | ^pandoc --from markdown-smart --to $to --mathjax --standalone --wrap=none
+            --template ($TEMPLATES | path join $template) --metadata-file $meta_file --defaults $defaults_file
+            --lua-filter ($TEMPLATES | path join filters.lua)
+        | complete
+    )
+    rm $meta_file $defaults_file
+    $run | run-check $"pandoc for ($template)"
+}
+
+# the variables of head.html for a page of path, type, title, description, linked-data and an optional image
+def page-get-head [site: record, page: record]: nothing -> record {
+    let linked_data = { "@context": "https://schema.org", ...$page.linked-data } | to json --raw
+        | str replace --all "<" '\u003c'
+    let card = if $page.image? == null {
+        { og-image: $"($site.url)/logo.png", og-image-size: $LOGO_SIZE_PX, twitter-card: "summary" }
+    } else {
+        {
+            og-image: ($page.image | html-encode)
+            og-image-alt: ($page.title | html-encode)
+            twitter-card: "summary_large_image"
+        }
+    }
+    # css cannot pair a tab with its link, so the rule marking the open tab's link names every pair
+    let nav_current = $TABS | each {|tab| $"body:has\(#($tab):target\) nav a[href=\"/#($tab)\"]" }
+        | prepend 'body:not(:has(.tab:target)):has(#home) nav a[href="/#home"]'
+        | append 'body.post nav a[href="/#blog"]'
+    {
+        ...$card
+        tabs: $TABS
+        nav-current: ($nav_current | str join ",")
+        palette: $site.palette
+        author: ($site.title | html-encode)
+        handle: $site.handle
+        canonical: ($"($site.url)/($page.path)" | html-encode)
+        og-type: $page.type
+        og-title: ($page.title | html-encode)
+        og-description: ($page.description | html-encode)
+        linked-data: $linked_data
+    }
+}
+
+# a post's first paragraph of its own text as plain text, cut at a word, for the list of posts
+def html-get-summary []: string -> string {
+    let text = $in
+        | str replace --all --regex '(?s)<(figure|blockquote)\b.*?</\1>' ''
+        | parse --regex '(?s)<article>.*?<p>(?<text>.*?)</p>' | get text.0? | default ""
+        | str replace --all --regex '(?s)<sup class="sidenote-ref">.*?</small>' ''
+        | str replace --all --regex '<[^>]+>' '' | str replace --all --regex '\s+' ' ' | str trim
+        | html-decode
+    if ($text | str length --grapheme-clusters) <= $SUMMARY_CHARS_MAX { return $text }
+    ($text | str substring --grapheme-clusters 0..<$SUMMARY_CHARS_MAX | str replace --regex '\s+\S*$' '') + " ..."
+}
+
+# a post's link preview, and a picture for the post to show: the logo beside the title
+def banner-render [title: string, site: record, target: path] {
+    let words = $title | split row " " | where {|word| $word | is-not-empty }
+    let lines = $words | reduce --fold [] {|word, lines|
+        let joined = [...($lines | last 1) $word] | str join " "
+        if ($lines | is-not-empty) and ($joined | str length --grapheme-clusters) <= $BANNER_LINE_CHARS_MAX {
+            $lines | drop | append $joined
+        } else {
+            $lines | append $word
+        }
+    }
+    let width = $lines | each { str length --grapheme-clusters } | append 0 | math max
+    if ($lines | length) > $BANNER_LINE_COUNT_MAX or $width > $BANNER_LINE_CHARS_MAX {
+        let limit = $"($BANNER_LINE_COUNT_MAX) lines of ($BANNER_LINE_CHARS_MAX) characters"
+        error make { msg: $"title '($title)' does not fit its banner: ($limit)" }
+    }
+
+    let text_height = $BANNER.prompt-size + $BANNER.prompt-gap + $BANNER.line-height * (($lines | length) - 1)
+    let prompt_y = ($BANNER.height - $text_height) // 2 + $BANNER.prompt-size
+    let logo_y = ($BANNER.height - $BANNER.logo-size) // 2
+    let logo_dimensions = $" x=\"($BANNER.logo-x)\" y=\"($logo_y)\" width=\"($BANNER.logo-size)\" height=\"($BANNER.logo-size)\""
+    let variables = {
+        banner: $BANNER
+        logo: (open --raw $LOGO | str replace --all currentColor $site.palette.dark.fg
+            | str replace $LOGO_DIMENSIONS $logo_dimensions)
+        handle: $site.handle
+        palette: $site.palette
+        prompt-y: $prompt_y
+        lines: ($lines | enumerate | each {|line|
+            { y: ($prompt_y + $BANNER.prompt-gap + $BANNER.line-height * $line.index), text: ($line.item | html-encode) }
+        })
+    }
+    "" | template-render banner.svg {} $variables | ^rsvg-convert --output $target | complete
+        | run-check $"rsvg-convert for the banner of '($title)'"
+}
+
+# a post is a directory: main.md, or main.tex through lwarp, and whatever else it holds, copied beside the page
+def post-render [directory: path, site: record]: nothing -> record {
+    let slug = $directory | path basename
+    print $"post ($slug)"
+    let target = $DIST | path join blog $slug
+    mkdir $target
+    ls $directory | where name !~ 'main\.(md|tex)$' | each {|file| cp -r $file.name $target }
+
+    let markdown = $directory | path join main.md
+    let latex = $directory | path join main.tex
+    let source = if ($markdown | path exists) {
+        let source = open --raw $markdown
+        let meta = $source | parse --regex '(?s)^---\n(?<yaml>.*?)\n---\n' | get yaml.0? | default "" | from yaml | default {}
+        { ...$meta, input: $source, variables: {} }
+    } else if ($latex | path exists) {
+        let source = open --raw $latex
+        let html = lwarp-render-fragment $latex ($WORK | path join posts $slug)
+        if ($html.images | path exists) { cp -r $html.images $target }
+        {
+            title: (tex-get-field $source title)
+            date: (tex-get-field $source date)
+            description: (tex-get-field $source postdescription)
+            image: (tex-get-field $source postimage)
+            # the fence keeps lwarp's html from pandoc's markdown reader
+            input: $"````````{=html}\n($html.body)\n````````\n"
+            variables: { lwarp-mathjax: $html.mathjax, math: true }
+        }
+    } else {
+        error make { msg: $"($directory) has neither main.md nor main.tex" }
+    }
+    let post = { title: $slug, date: "", description: "", image: "" } | merge ($source | compact --empty)
+    let meta = { title: $post.title, date: $post.date }
+    if $post.date !~ '^\d{4}-\d{2}-\d{2}$' or ($post.date | try { into datetime; false } catch { true }) {
+        error make { msg: $"($directory): date '($post.date)' is no YYYY-MM-DD date" }
+    }
+    if ($post.image | is-not-empty) and not ($directory | path join $post.image | path exists) {
+        error make { msg: $"($directory): image ($post.image) not found" }
+    }
+
+    let summary = if ($post.description | is-not-empty) { $post.description } else {
+        $post.input | template-render post.html $meta $source.variables | html-get-summary
+    }
+    let url = $"($site.url)/blog/($slug)/"
+    banner-render $post.title $site ($target | path join banner.png)
+    let image = $"($url)($post.image | default --empty banner.png)"
+    let head = page-get-head $site {
+        path: $"blog/($slug)/"
+        type: "article"
+        title: $post.title
+        description: $summary
+        image: $image
+        linked-data: {
+            "@type": "BlogPosting"
+            headline: $post.title
+            datePublished: $post.date
+            description: $summary
+            author: { "@type": "Person", name: $site.title, url: $"($site.url)/" }
+            url: $url
+            image: $image
+        }
+    }
+    $post.input | template-render post.html $meta { ...$source.variables, ...$head, post: true }
+        | save ($target | path join index.html)
+    let changed = source-get-changed $directory | default --empty $post.date
+    { slug: $slug, title: $post.title, date: $post.date, changed: $changed, summary: $summary }
+}
+
 # the landing page: every tab of TABS as a section
-def index-render [site: record, cv: record, posts: list, built: datetime] {
+def index-render [site: record, cv: record, posts: list] {
     let tabs = $TABS | par-each --keep-order {|id|
         let html = match $id {
-            home => ("" | template-render home.html $site {
-                key: (open --raw $KEY | str trim)
-                # inline, so it takes the text colour of either scheme
-                logo: (open --raw $LOGO | str replace ' width="512" height="512"' ' class="logo" aria-hidden="true"')
-            })
+            home => {
+                let profiles = $site.profiles | insert icon {|link|
+                    open --raw ($ICONS | path join $"($link.name).svg") | str replace '<svg' '<svg class="icon" role="img"'
+                }
+                "" | template-render home.html $site {
+                    key: (open --raw $KEY | str trim)
+                    # inline, so it takes the text colour of either scheme
+                    logo: (open --raw $LOGO | str replace $LOGO_DIMENSIONS ' class="logo" aria-hidden="true"')
+                    links: [...$profiles $site.email]
+                }
+            }
             blog => {
                 # backslashes before punctuation, so pandoc's markdown reader takes the summary as it is
                 let posts = $posts | update summary { str replace --all --regex '([!-/:-@\[-`{-~])' '\$1' }
@@ -298,38 +476,45 @@ def index-render [site: record, cv: record, posts: list, built: datetime] {
         }
         { id: $id, html: $html }
     }
-    let person = {
-        "@type": "Person"
-        name: $site.title
-        alternateName: $site.handle
-        url: $"($site.url)/"
-        image: $"($site.url)/logo.png"
-        description: $site.tagline
-        jobTitle: $site.job-title
-        worksFor: { "@type": "Organization", name: $site.employer }
-        alumniOf: { "@type": "CollegeOrUniversity", name: $site.university }
-        sameAs: $site.profiles.url
+    let head = page-get-head $site {
+        path: ""
+        type: "profile"
+        title: $site.title
+        description: $site.description
+        linked-data: {
+            "@type": "ProfilePage"
+            mainEntity: {
+                "@type": "Person"
+                name: $site.title
+                alternateName: $site.handle
+                url: $"($site.url)/"
+                image: $"($site.url)/logo.png"
+                description: $site.tagline
+                jobTitle: $site.job-title
+                worksFor: { "@type": "Organization", name: $site.employer }
+                alumniOf: { "@type": "CollegeOrUniversity", name: $site.university }
+                sameAs: $site.profiles.url
+            }
+        }
     }
-    let vars = {
+    "" | template-render index.html { title: $site.title } {
+        ...$head
         sections: $tabs
         math: ($cv | values | any {|html| $html =~ '\\[(\[]' })
-        built: ($built | format date "%Y-%m-%dT%H:%M:%SZ")
-        built-text: ($built | format date "%Y-%m-%d %H:%M UTC")
-        ...(page-get-head $site "" "profile" $site.title $site.description { "@type": "ProfilePage", mainEntity: $person })
-    }
-    "" | template-render index.html { title: $site.title } $vars | save ($DIST | path join index.html)
+        built: ($site.built | format date "%Y-%m-%dT%H:%M:%SZ")
+        built-text: ($site.built | format date "%Y-%m-%d %H:%M UTC")
+    } | save ($DIST | path join index.html)
 }
 
 # what readers and crawlers fetch: rss.xml, sitemap.xml, llms.txt and robots.txt
-def feeds-render [site: record, posts: list, built: datetime] {
-    let today = $built | format date "%Y-%m-%d"
+def feeds-render [site: record, posts: list] {
+    let today = $site.built | format date "%Y-%m-%d"
     let feed = {
-        ...$site
+        ...($site | reject built)
         updated: ($posts | get 0?.date | default $today | date-to-rfc822)
         posts: $posts
         pages: ($posts | each {|post| { path: $"blog/($post.slug)/", date: $post.changed } } | prepend { path: "", date: $today })
     }
-    # html in rss is escaped text, and a template takes its variables as they are
     let rss = $feed | update title { html-encode } | update description { html-encode } | update posts {
         update title { html-encode } | update summary { html-encode } | insert pubdate {|post| $post.date | date-to-rfc822 }
     }
@@ -339,181 +524,113 @@ def feeds-render [site: record, posts: list, built: datetime] {
     $"User-agent: *\nAllow: /\nSitemap: ($site.url)/sitemap.xml\n" | save ($DIST | path join robots.txt)
 }
 
-# a post is a directory: main.md, or main.tex through lwarp, and whatever else it holds, copied beside the page
-def post-render [dir: path, site: record]: nothing -> record {
-    let slug = $dir | path basename
-    print $"post ($slug)"
-    let out = $DIST | path join blog $slug
-    mkdir $out
-    ls $dir | where name !~ 'main\.(md|tex)$' | each {|file| cp -r $file.name $out }
+# every link and source inside the site leads to a file, and every fragment to an id
+def links-check [] {
+    let dead = glob ($DIST | path join "{index.html,blog/**/index.html}") | each {|page|
+        open --raw $page | parse --regex '\s(?:href|src)="(?<link>[^"]*)"' | get link | uniq
+            | where {|link| $link !~ '^[a-z]+:' }
+            | where {|link|
+                let parts = $link | split row "#"
+                let path = $parts.0 | str replace --regex '/$' '/index.html'
+                let file = if ($path | is-empty) { $page } else if ($path starts-with "/") { $"($DIST)($path)" } else {
+                    $page | path dirname | path join $path
+                }
+                let fragment = $parts.1? | default ""
+                not ($file | path exists) or (
+                    ($fragment | is-not-empty) and not (open --raw $file | str contains $"id=\"($fragment)\"")
+                )
+            }
+            | each {|link| $"($page | path relative-to $DIST): ($link)" }
+    } | flatten
+    if ($dead | is-not-empty) { error make { msg: $"dead links:\n($dead | str join "\n")" } }
+}
 
-    let md = $dir | path join main.md
-    let tex = $dir | path join main.tex
-    let source = if ($md | path exists) {
-        let source = open --raw $md
-        let meta = $source | parse --regex '(?s)^---\n(?<yaml>.*?)\n---\n' | get yaml.0? | default "" | from yaml | default {}
-        { ...$meta, input: $source, vars: {} }
-    } else if ($tex | path exists) {
-        let source = open --raw $tex
-        let html = lwarp-render-fragment $tex ($WORK | path join posts $slug)
-        if ($html.images | path exists) { cp -r $html.images $out }
-        {
-            title: (tex-get-field $source title)
-            date: (tex-get-field $source date)
-            description: (tex-get-field $source postdescription)
-            image: (tex-get-field $source postimage)
-            # the fence keeps lwarp's html from pandoc's markdown reader
-            input: $"````````{=html}\n($html.body)\n````````\n"
-            vars: { lwarp-mathjax: $html.mathjax, math: true }
+# ---- commands ---------------------------------------------------------------
+
+# Build, preview and check the site.
+def main [] {
+    help main
+}
+
+# Build the site into dist.
+def "main build" [] {
+    tools-check $TOOLS_BUILD
+
+    # everything dated takes the last commit's time, so the same sources build the same site
+    let epoch = source-get-epoch
+    $env.SOURCE_DATE_EPOCH = $epoch
+    $env.FORCE_SOURCE_DATE = "1"
+    let built = ($epoch | into int) * 1_000_000_000 | into datetime | date to-timezone UTC
+
+    rm -rf $DIST
+    mkdir $DIST $WORK
+    ls $WORK | where name != $VENDOR | each {|entry| rm -rf $entry.name }
+    # the banners take the site's own font, as a machine may have none
+    $env.FONTCONFIG_FILE = $WORK | path join fonts.conf
+    $"<fontconfig><dir>($FONTS)</dir><cachedir>($WORK | path join fontconfig)</cachedir></fontconfig>\n"
+        | save $env.FONTCONFIG_FILE
+
+    let site = site-get $built
+    assets-render $site.palette
+    $PACKAGES | par-each {|package| vendor-get $package }
+
+    let pretex = $"\\def\\cvfingerprint{($site.fingerprint)}"
+    let rendered = {
+        pdf: {|| cv-render-pdf $site.cv-pdf $pretex }
+        cv: {|| lwarp-render-fragment $CV ($WORK | path join cv-html) --pretex $pretex | get body | cv-split-sections }
+        posts: {||
+            if ($POSTS | path exists) { ls $POSTS } else { [] } | where type == dir | get name
+                | par-each --keep-order {|directory| post-render $directory $site } | sort-by date --reverse
         }
-    } else {
-        error make { msg: $"($dir) has neither main.md nor main.tex" }
-    }
-    let post = { title: $slug, date: "", description: "", image: "" } | merge ($source | compact --empty)
-    let meta = { title: $post.title, date: $post.date }
-    if $post.date !~ '^\d{4}-\d{2}-\d{2}$' or ($post.date | try { into datetime; false } catch { true }) {
-        error make { msg: $"($dir): date '($post.date)' is no YYYY-MM-DD date" }
-    }
-    if ($post.image | is-not-empty) and not ($dir | path join $post.image | path exists) {
-        error make { msg: $"($dir): image ($post.image) not found" }
-    }
+    } | transpose name render | par-each {|job| { $job.name: (do $job.render) } } | into record
 
-    # without a description of its own, rendered twice: the page's first paragraph is its description
-    let summary = if ($post.description | is-not-empty) {
-        $post.description
-    } else {
-        $post.input | template-render post.html $meta $source.vars | html-get-summary
-    }
-    let url = $"($site.url)/blog/($slug)/"
-    banner-render $post.title $site ($out | path join banner.png)
-    let image = $"($url)($post.image | default --empty banner.png)"
-    let posting = {
-        "@type": "BlogPosting"
-        headline: $post.title
-        datePublished: $post.date
-        description: $summary
-        author: { "@type": "Person", name: $site.title, url: $"($site.url)/" }
-        url: $url
-        image: $image
-    }
-    let head = page-get-head $site $"blog/($slug)/" "article" $post.title $summary $posting --image $image
-    $post.input | template-render post.html $meta { ...$source.vars, ...$head, post: true } | save ($out | path join index.html)
-    let changed = source-get-changed $dir | default --empty $post.date
-    { slug: $slug, title: $post.title, date: $post.date, changed: $changed, summary: $summary }
+    index-render $site $rendered.cv $rendered.posts
+    feeds-render $site $rendered.posts
+    links-check
+    print $"built ($DIST)"
 }
 
-# a post's link preview, and a picture for the post to show: the logo beside the title
-def banner-render [title: string, site: record, out: path] {
-    const WIDTH_CHARS = 18
-    const LINES_MAX = 3
-    let width = {|text| $text | str length --grapheme-clusters }
-    let words = $title | split row " " | where {|word| $word | is-not-empty }
-    let lines = $words | reduce --fold [] {|word, lines|
-        let last = $lines | last | default ""
-        if ($last | is-not-empty) and ((do $width $"($last) ($word)") <= $WIDTH_CHARS) {
-            $lines | drop | append $"($last) ($word)"
-        } else {
-            $lines | append $word
-        }
-    }
-    if ($lines | length) > $LINES_MAX or ($lines | any {|line| (do $width $line) > $WIDTH_CHARS }) {
-        error make { msg: $"title '($title)' does not fit its banner: ($LINES_MAX) lines of ($WIDTH_CHARS) characters" }
-    }
-
-    # the last line in the accent colour, or the last word of a single line
-    let count = $lines | length
-    let accent = if $count > 1 { $lines | last } else { $words | last }
-    # the prompt and the title centred as one block: prompt 34, gap 80, then a line every 70
-    let prompt_y = 315 - (34 + 80 + 70 * ($count - 1)) // 2 + 34
-    let lines = $lines | enumerate | each {|line|
-        let accent = if $line.index == $count - 1 { $accent } else { "" }
-        let plain = $line.item | str substring 0..<(($line.item | str length) - ($accent | str length))
-        { y: ($prompt_y + 80 + 70 * $line.index), plain: ($plain | html-encode), accent: ($accent | html-encode) }
-    }
-
-    let logo = open --raw $LOGO | str replace --all currentColor $site.palette.dark.fg
-        | str replace ' width="512" height="512"' ' x="90" y="155" width="320" height="320"'
-    let vars = { logo: $logo, handle: $site.handle, palette: $site.palette, prompt-y: $prompt_y, lines: $lines }
-    "" | template-render banner.svg {} $vars | ^rsvg-convert --output $out | complete
-        | run-check $"rsvg-convert for the banner of '($title)'"
-}
-
-# a page from a template: meta is markdown to pandoc, vars go in as they are, through a defaults file, as a command
-# line caps each argument at 128 KiB
-def template-render [template: string, meta: record, vars: record, --to: string = "html5"]: string -> string {
-    let input = $in
-    let id = random uuid
-    let meta_file = $WORK | path join $"($id)-meta.json"
-    let defaults_file = $WORK | path join $"($id)-defaults.json"
-    $meta | to json | save -f $meta_file
-    { variables: $vars } | to json | save -f $defaults_file
-    let run = (
-        $input | ^pandoc --from markdown-smart --to $to --mathjax --standalone --wrap=none
-            --template ($TEMPLATES | path join $template) --metadata-file $meta_file --defaults $defaults_file
-            --lua-filter ($TEMPLATES | path join filters.lua)
-        | complete
-    )
-    rm $meta_file $defaults_file
-    $run | run-check $"pandoc for ($template)"
-}
-
-# a post's first paragraph of its own text as plain text, cut at a word near 200 characters, for the list of posts
-def html-get-summary []: string -> string {
-    let text = $in
-        | str replace --all --regex '(?s)<(figure|blockquote)\b.*?</\1>' ''
-        | parse --regex '(?s)<article>.*?<p>(?<text>.*?)</p>' | get text.0? | default ""
-        | str replace --all --regex '(?s)<sup class="sidenote-ref">.*?</small>' ''
-        | str replace --all --regex '<[^>]+>' '' | str replace --all --regex '\s+' ' ' | str trim
-        | html-decode
-    if ($text | str length --grapheme-clusters) <= 200 { return $text }
-    ($text | str substring --grapheme-clusters 0..199 | str replace --regex '\s+\S*$' '') + " ..."
-}
-
-# what every page's head takes: the nav, the first paint, and the tags for search engines and link previews,
-# html-encoded as the template takes them as they are; without an image, the logo as a small card
-def page-get-head [
-    site: record, path: string, type: string, title: string, description: string, ld: record, --image: string
-]: nothing -> record {
-    let ld = { "@context": "https://schema.org", ...$ld } | to json --raw | str replace --all "<" '\u003c'
-    let card = if $image == null {
-        { og-image: $"($site.url)/logo.png", og-image-logo: true, twitter-card: "summary" }
-    } else {
-        { og-image: ($image | html-encode), og-image-alt: ($title | html-encode), twitter-card: "summary_large_image" }
-    }
-    # css cannot pair a tab with its link, so the rule marking the open tab's link names every pair; a post marks blog
-    let nav_current = $TABS | each {|tab| $"body:has\(#($tab):target\) nav a[href=\"/#($tab)\"]" }
-        | prepend 'body:not(:has(.tab:target)):has(#home) nav a[href="/#home"]'
-        | append 'body.post nav a[href="/#blog"]'
-    {
-        ...$card
-        tabs: $TABS
-        nav-current: ($nav_current | str join ",")
-        palette: $site.palette
-        author: ($site.title | html-encode)
-        handle: $site.handle
-        canonical: ($"($site.url)/($path)" | html-encode)
-        og-type: $type
-        og-title: ($title | html-encode)
-        og-description: ($description | html-encode)
-        ld-json: $ld
+# Serve the site on localhost and build it again on every change to its sources.
+def "main serve" [
+    --port: int = 8765 # the port to listen on
+] {
+    tools-check [python3]
+    main build
+    job spawn { ^python3 -m http.server --bind 127.0.0.1 -d $DIST $port }
+    print $"serving on http://localhost:($port)"
+    for event in (watch $ROOT) {
+        if ($event.path | path relative-to $ROOT | path split | get 0?) in [build dist .git .devenv] { continue }
+        # in a fresh nu, so a change to this script counts too
+        try { ^$nu.current-exe ($ROOT | path join build.nu) build } catch { print "build failed" }
     }
 }
 
-def html-encode []: string -> string {
-    $in | str replace --all "&" "&amp;" | str replace --all "<" "&lt;" | str replace --all ">" "&gt;"
-        | str replace --all '"' "&quot;" | str replace --all "'" "&#39;"
+# Check format, spelling, secrets and the last commit's message.
+def "main check" [
+    --staged # scan what is staged for secrets, not the history
+] {
+    tools-check $TOOLS_CHECK
+    cd $ROOT
+    let secrets = if $staged { [--staged] } else { [] }
+    let failed = [
+        [name run];
+        [prettier {|| ^prettier --check . | complete }]
+        [stylua {|| ^stylua --check --config-path tooling/stylua.toml src | complete }]
+        [typos {|| ^typos --config tooling/typos.toml . | complete }]
+        [gitleaks {|| ^gitleaks git --no-banner ...$secrets . | complete }]
+    ] | par-each {|check| { name: $check.name, ...(do $check.run) } } | where exit_code != 0
+    for check in $failed { print --stderr $"($check.name):\n($check.stdout)($check.stderr)" }
+    if ($failed | is-not-empty) { error make { msg: $"failed: ($failed.name | str join ', ')" } }
+    ^git log -1 --no-merges --format=%B | main commit check
+    print "all checks passed"
 }
 
-def html-decode []: string -> string {
-    $in
-        | str replace --all "&lt;" "<" | str replace --all "&gt;" ">" | str replace --all "&quot;" '"' | str replace --all "&#39;" "'"
-        | str replace --all "&amp;" "&"
-}
-
-# rss wants english names, whatever the build's locale
-def date-to-rfc822 []: string -> string {
-    let date = $in | into datetime
-    let day = [Mon Tue Wed Thu Fri Sat Sun] | get (($date | format date "%u" | into int) - 1)
-    let month = [Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec] | get (($date | format date "%m" | into int) - 1)
-    $"($day), ($date | format date '%d') ($month) ($date | format date '%Y') 00:00:00 +0000"
+# Check that a commit message on stdin is one conventional line, with at most reference trailers.
+def "main commit check" []: string -> nothing {
+    let lines = $in | lines | where {|line| ($line | is-not-empty) and not ($line starts-with "#") }
+    if ($lines | get 0? | default "") !~ $COMMIT_PATTERN {
+        error make { msg: $"not `type\(scope\): summary`, lowercase, without a period: ($lines | get 0?)" }
+    }
+    let body = $lines | skip 1 | where {|line| $line !~ '^(Refs|Spec): ' }
+    if ($body | is-not-empty) { error make { msg: $"a commit is one line, with no body: ($body.0)" } }
 }

@@ -1,4 +1,4 @@
-## Information pursuant to §5 DDG
+## Information pursuant to Section 5 DDG
 
 Luca Sandrock
 

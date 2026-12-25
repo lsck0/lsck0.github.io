@@ -19,7 +19,7 @@ $endif$
         <ul class="links" role="list">
 $for(links)$
           <li>
-            <span class="link-name">$links.name$</span>
+            <span class="link-name">$if(links.icon)$$links.icon$$else$$links.name$$endif$</span>
             <a href="$links.url$" rel="me">$links.detail$</a>
           </li>
 $endfor$
@@ -27,7 +27,10 @@ $endfor$
         <div class="key">
           <p><span class="link-name">pgp</span>$fingerprint$</p>
           <div class="copyable">
-            <div class="copy-actions"><button type="button" id="key-copy">[COPY]</button><a href="/key.asc" download>[DOWNLOAD]</a></div>
+            <div class="copy-actions">
+              <button type="button" id="key-copy">[copy]</button>
+              <a href="/key.asc" download>[download]</a>
+            </div>
             <pre id="key-text">$key$</pre>
           </div>
         </div>
